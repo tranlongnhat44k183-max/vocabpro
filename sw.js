@@ -1,0 +1,46 @@
+// Service worker: chạy offline sau lần mở đầu tiên.
+// File của app: ưu tiên mạng (để nhận bản cập nhật), mất mạng thì dùng bản đã lưu.
+// Thư viện CDN (Tailwind, icon, font, confetti): dùng bản đã lưu, cập nhật ngầm.
+const VERSION = "vp-2026-12-08c";
+const APP = ["./", "./index.html", "./words.js", "./words2.js", "./grammar.js", "./audio.js", "./readings.js",
+  "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
+const CDN = ["https://cdn.tailwindcss.com/3.4.17", "https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js",
+  "https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"];
+const CDN_HOSTS = ["cdn.tailwindcss.com", "unpkg.com", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
+
+self.addEventListener("install", e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(VERSION);
+    await c.addAll(APP);
+    await Promise.all(CDN.map(u => fetch(u, {mode: "no-cors"}).then(r => c.put(u, r)).catch(() => {})));
+    self.skipWaiting();
+  })());
+});
+self.addEventListener("activate", e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+self.addEventListener("fetch", e => {
+  const req = e.request; if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin === location.origin){
+    e.respondWith((async () => {
+      try{
+        const r = await fetch(req);
+        if (r.ok){ const c = await caches.open(VERSION); c.put(req, r.clone()); }
+        return r;
+      }catch(err){
+        return (await caches.match(req, {ignoreSearch: true})) || (req.mode === "navigate" ? caches.match("./index.html") : Response.error());
+      }
+    })());
+  } else if (CDN_HOSTS.includes(url.hostname)){
+    e.respondWith((async () => {
+      const c = await caches.open(VERSION), hit = await c.match(req);
+      const net = fetch(req).then(r => { if (r.ok || r.type === "opaque") c.put(req, r.clone()); return r; }).catch(() => null);
+      return hit || (await net) || Response.error();
+    })());
+  }
+  // Còn lại (từ điển, dịch, audio Wikimedia, YouGlish) đi thẳng ra mạng.
+});

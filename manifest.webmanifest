@@ -1,0 +1,17 @@
+{
+  "name": "VocabPro – Từ vựng & ngữ pháp B2→C1",
+  "short_name": "VocabPro",
+  "description": "Học và ôn từ vựng business, TOEIC, IELTS bằng lặp lại ngắt quãng, ngữ pháp và bài đọc song ngữ.",
+  "lang": "vi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
