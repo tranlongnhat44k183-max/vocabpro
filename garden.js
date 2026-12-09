@@ -7,16 +7,22 @@ const PET_KINDS = {
     st: ["Quả trứng", "Mới nở", "Mochi bé", "Mochi tai mèo", "Mochi mầm lá", "Mochi khăn đỏ", "Mochi có cánh", "Mochi hoàng tử", "Mochi tinh tú", "Mochi cầu vồng"]}
 };
 Object.assign(PET_KINDS, {
-  lulu: {name: "Lulu", orb: "🦴", unit: "khúc xương", verb: "Cho ăn",
+  lulu: {name: "Bơ", orb: "🦴", unit: "khúc xương", verb: "Cho ăn",
     st: ["Ngủ trong giỏ", "Mở mắt", "Cún con", "Vẫy đuôi", "Vòng cổ", "Khăn quàng", "Mũ len", "Siêu cún", "Cún hoàng gia", "Cún cầu vồng"]},
-  lumei: {name: "Lumei", orb: "🐟", unit: "chú cá", verb: "Cho ăn",
+  hippo: {name: "Cam", orb: "🍉", unit: "miếng dưa hấu", verb: "Cho ăn",
+    st: ["Ngủ trong giỏ", "Mở mắt", "Hà mã sơ sinh", "Biết vẫy tay", "Quần yếm", "Khăn quàng", "Mũ lưỡi trai", "Áo choàng", "Vương miện", "Hà mã cầu vồng"]},
+  hippa: {name: "Quýt", orb: "🍓", unit: "quả dâu", verb: "Cho ăn",
+    st: ["Ngủ trong giỏ", "Mở mắt", "Hà mã sơ sinh", "Biết vẫy tay", "Váy chấm bi", "Vòng ngọc trai", "Mũ cói hoa", "Áo choàng", "Vương miện", "Hà mã cầu vồng"]},
+  lumei: {name: "Mướp", orb: "🐟", unit: "chú cá", verb: "Cho ăn",
     st: ["Ngủ trong giỏ", "Mở mắt", "Mèo con", "Vờn đuôi", "Nơ hồng", "Chuông vàng", "Mũ phù thủy", "Mèo áo choàng", "Mèo nữ hoàng", "Mèo cầu vồng"]}
 });
 const PET_PICK = {
   tree: ["🌱 Trồng cây", "Từ hạt giống thành cây thần", "Bông", 1200],
   mochi: ["🍡 Bé Mochi", "Từ quả trứng thành Mochi cầu vồng", "Bánh Bao", 2000],
-  lulu: ["🐶 Cún Lulu", "Cún con lông kem, tai cụp, mê xương", "Lulu", 2000],
-  lumei: ["🐱 Mèo Lumei", "Mèo mướp xám, tai nhọn, mê cá", "Lumei", 2000]
+  hippo: ["🧡 Hà mã Cam", "Bé trai tròn ủm, quần yếm, mê dưa hấu", "Cam", 2000],
+  hippa: ["🩷 Hà mã Quýt", "Bé gái má hồng, váy chấm bi, mê dâu", "Quýt", 2000],
+  lulu: ["🐶 Cún con", "Cún lông kem, tai cụp, mê xương", "Bơ", 2000],
+  lumei: ["🐱 Mèo con", "Mèo mướp xám, tai nhọn, mê cá", "Mướp", 2000]
 };
 const UNC_KEEP = 7; // XP chưa thu quá 7 ngày sẽ bay mất
 
@@ -166,9 +172,67 @@ function critterSvg(kind, s, p, mood){
   g += `</g></g>`;
   return g;
 }
+function hippoSvg(girl, s, p, mood){
+  const sad = mood === "sad", fur = sad ? "#f2c48f" : "#fb923c", hi = sad ? "#f8dcb8" : "#fdba74", mz = sad ? "#fae8d4" : "#fed7aa", ln = sad ? "#d6a070" : "#ea7a1f";
+  let g = "";
+  if (s >= 9) g += rainbow();
+  if (s >= 8) g += sparkles(7, girl ? 11 : 4);
+  g += `<ellipse cx="100" cy="207" rx="52" ry="7" fill="#000" opacity=".08"/>`;
+  const eyes = (x, y, k) => {
+    if (mood === "happy") return [-1, 1].map(d => `<path d="M${x + d * 17 * k - 7 * k} ${y} q${7 * k} ${-8 * k} ${14 * k} 0" stroke="#3b2f2f" stroke-width="${3.4 * k}" fill="none" stroke-linecap="round"/>`).join("");
+    if (mood === "sad") return [-1, 1].map(d => `<ellipse cx="${x + d * 17 * k}" cy="${y}" rx="${6.5 * k}" ry="${4 * k}" fill="#3b2f2f"/>`).join("") + `<path d="M${x + 24 * k} ${y + 6 * k} q${3 * k} ${6 * k} 0 ${9 * k} q${-3 * k} ${-3 * k} 0 ${-9 * k}" fill="#60a5fa" class="pet-tear"/>`;
+    return [-1, 1].map(d => `<ellipse cx="${x + d * 17 * k}" cy="${y}" rx="${8 * k}" ry="${9.5 * k}" fill="#fff"/><ellipse cx="${x + d * 17 * k}" cy="${y + 1.5 * k}" rx="${5.5 * k}" ry="${7 * k}" fill="#2b1d16"/><circle cx="${x + d * 17 * k + 2 * k}" cy="${y - 2 * k}" r="${2.2 * k}" fill="#fff"/>`).join("");
+  };
+  const head = (cy, k) => {
+    let h = `<ellipse cx="${100 - 34 * k}" cy="${cy - 36 * k}" rx="${9 * k}" ry="${8 * k}" fill="${fur}" stroke="${ln}" stroke-width="2.5"/><ellipse cx="${100 + 34 * k}" cy="${cy - 36 * k}" rx="${9 * k}" ry="${8 * k}" fill="${fur}" stroke="${ln}" stroke-width="2.5"/>`;
+    h += `<ellipse cx="${100 - 34 * k}" cy="${cy - 35 * k}" rx="${4 * k}" ry="${3.5 * k}" fill="#f9a8d4"/><ellipse cx="${100 + 34 * k}" cy="${cy - 35 * k}" rx="${4 * k}" ry="${3.5 * k}" fill="#f9a8d4"/>`;
+    h += `<ellipse cx="100" cy="${cy}" rx="${54 * k}" ry="${44 * k}" fill="${fur}" stroke="${ln}" stroke-width="3"/><ellipse cx="${100 - 24 * k}" cy="${cy - 24 * k}" rx="${14 * k}" ry="${7 * k}" fill="#fff" opacity=".35"/>`;
+    h += `<ellipse cx="100" cy="${cy + 18 * k}" rx="${40 * k}" ry="${22 * k}" fill="${mz}"/>`;
+    h += eyes(100, cy - 8 * k, k);
+    h += `<ellipse cx="${100 - 11 * k}" cy="${cy + 11 * k}" rx="${3 * k}" ry="${2.2 * k}" fill="${ln}"/><ellipse cx="${100 + 11 * k}" cy="${cy + 11 * k}" rx="${3 * k}" ry="${2.2 * k}" fill="${ln}"/>`;
+    h += mood === "happy" ? `<path d="M${100 - 12 * k} ${cy + 21 * k} q${12 * k} ${13 * k} ${24 * k} 0" fill="#f87171" stroke="#7f1d1d" stroke-width="2"/>`
+       : mood === "hungry" ? `<ellipse cx="100" cy="${cy + 25 * k}" rx="${5 * k}" ry="${6 * k}" fill="#7f1d1d"/>`
+       : `<path d="M${100 - 9 * k} ${cy + 28 * k} q${9 * k} ${-7 * k} ${18 * k} 0" stroke="#7f1d1d" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+    h += `<ellipse cx="${100 - 40 * k}" cy="${cy + 8 * k}" rx="${8 * k}" ry="${5 * k}" fill="#fb7185" opacity=".5"/><ellipse cx="${100 + 40 * k}" cy="${cy + 8 * k}" rx="${8 * k}" ry="${5 * k}" fill="#fb7185" opacity=".5"/>`;
+    // đồ trên đầu
+    if (girl) h += `<g transform="translate(${100 + 26 * k} ${cy - 40 * k}) scale(${k})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-7" rx="5" ry="7" fill="#f9a8d4" transform="rotate(${a})"/>`).join("")}<circle r="4" fill="#fde047"/></g>`;
+    else h += `<g transform="translate(100 ${cy - 44 * k}) scale(${k})"><path d="M0 0 q-2 -10 2 -16" stroke="#16a34a" stroke-width="3" fill="none"/><ellipse cx="-7" cy="-14" rx="8" ry="4" fill="#22c55e" transform="rotate(-25 -7 -14)"/><ellipse cx="9" cy="-16" rx="8" ry="4" fill="#4ade80" transform="rotate(25 9 -16)"/></g>`;
+    return h;
+  };
+  if (s <= 1){
+    const k = .8 + p * .1;
+    g += `<g transform="translate(100 205) scale(${k}) translate(-100 -205)"><path d="M40 170 Q100 150 160 170 L150 205 Q100 214 50 205Z" fill="#d97706"/><g class="pet-slow" style="transform-origin:100px 170px">`;
+    if (s === 0){ g += `<ellipse cx="100" cy="150" rx="50" ry="36" fill="${fur}" stroke="${ln}" stroke-width="3"/><ellipse cx="66" cy="120" rx="8" ry="7" fill="${fur}" stroke="${ln}" stroke-width="2.5"/><ellipse cx="134" cy="120" rx="8" ry="7" fill="${fur}" stroke="${ln}" stroke-width="2.5"/><ellipse cx="100" cy="164" rx="36" ry="16" fill="${mz}"/>
+      <path d="M78 146 q7 6 14 0 M108 146 q7 6 14 0" stroke="#3b2f2f" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="90" cy="160" rx="2.6" ry="2" fill="${ln}"/><ellipse cx="110" cy="160" rx="2.6" ry="2" fill="${ln}"/>
+      <text x="146" y="118" font-size="14" font-weight="800" fill="#6366f1" class="pet-spark">z</text><text x="158" y="104" font-size="18" font-weight="800" fill="#818cf8" class="pet-spark" style="animation-delay:.6s">Z</text>`; }
+    else g += head(150, .88);
+    g += `</g><path d="M46 178 Q100 196 154 178 L150 205 Q100 214 50 205Z" fill="#f59e0b"/><path d="M60 186 h80 M58 196 h84" stroke="#b45309" stroke-width="2" opacity=".5"/></g>`;
+    return g;
+  }
+  const k = .72 + (s - 2) * .042 + p * .04;
+  g += `<g transform="translate(100 205) scale(${k}) translate(-100 -205)"><g class="${sad ? "pet-slow" : "pet-bob"}" style="transform-origin:100px 205px">`;
+  if (s >= 7) g += `<path d="M62 150 Q56 196 44 206 L156 206 Q144 196 138 150Z" fill="${girl ? "#a855f7" : "#ef4444"}"/>`;
+  // thân + tay chân
+  g += `<ellipse cx="100" cy="176" rx="42" ry="32" fill="${fur}" stroke="${ln}" stroke-width="3"/><ellipse cx="100" cy="182" rx="26" ry="20" fill="${mz}"/>`;
+  g += `<ellipse cx="80" cy="203" rx="13" ry="7" fill="${fur}" stroke="${ln}" stroke-width="2.5"/><ellipse cx="120" cy="203" rx="13" ry="7" fill="${fur}" stroke="${ln}" stroke-width="2.5"/>`;
+  if (s >= 4){
+    if (girl) g += `<path d="M64 160 Q100 150 136 160 L146 200 Q100 210 54 200Z" fill="#fbcfe8" stroke="#f472b6" stroke-width="2.5"/>${[[78, 176], [100, 170], [122, 176], [86, 194], [114, 194], [100, 186]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#fff"/>`).join("")}<path d="M84 160 q16 10 32 0" stroke="#fff" stroke-width="4" fill="none"/>`;
+    else g += `<path d="M66 176 L134 176 L136 200 Q100 208 64 200Z" fill="#f97316" stroke="#c2410c" stroke-width="2.5"/><rect x="82" y="160" width="36" height="20" rx="4" fill="#f97316" stroke="#c2410c" stroke-width="2.5"/><path d="M84 162 L74 148 M116 162 L126 148" stroke="#c2410c" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="170" r="3" fill="#fde047"/>${[[78, 190], [96, 194], [118, 189]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fecaca"/>`).join("")}`;
+  }
+  if (s >= 5) g += girl ? `<path d="M70 152 Q100 166 130 152" stroke="#fff" stroke-width="0" fill="none"/>${[74, 82, 91, 100, 109, 118, 126].map((x, i) => `<circle cx="${x}" cy="${152 + Math.sin(i / 6 * Math.PI) * 8}" r="3.6" fill="#fff" stroke="#e5e7eb"/>`).join("")}`
+                    : `<path d="M66 150 Q100 166 134 150 L132 160 Q100 176 68 160Z" fill="#38bdf8"/><path d="M116 160 l6 20 l9 -4z" fill="#0284c7"/>`;
+  // tay vẫy
+  if (s >= 3) g += `<g class="pet-tail" style="transform-origin:136px 168px"><ellipse cx="146" cy="156" rx="9" ry="14" fill="${fur}" stroke="${ln}" stroke-width="2.5" transform="rotate(30 146 156)"/></g><ellipse cx="58" cy="176" rx="9" ry="13" fill="${fur}" stroke="${ln}" stroke-width="2.5" transform="rotate(20 58 176)"/>`;
+  g += head(108, 1);
+  if (s >= 8) g += `<path d="M76 70 L74 44 L88 57 L100 38 L112 57 L126 44 L124 70Z" fill="#facc15" stroke="#eab308" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="57" r="3.5" fill="#f43f5e"/>`;
+  else if (s >= 6) g += girl ? `<ellipse cx="100" cy="74" rx="50" ry="9" fill="#fde68a" stroke="#d97706" stroke-width="2"/><path d="M70 74 Q72 48 100 46 Q128 48 130 74Z" fill="#fde68a" stroke="#d97706" stroke-width="2"/><path d="M71 68 h58" stroke="#f472b6" stroke-width="5"/><circle cx="122" cy="64" r="6" fill="#f472b6"/>`
+                          : `<path d="M62 76 Q64 40 100 40 Q136 40 138 76Z" fill="#2563eb"/><path d="M60 76 h50 q30 0 44 8" stroke="#1d4ed8" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="100" cy="42" r="4" fill="#fff"/>`;
+  g += `</g></g>`;
+  return g;
+}
 function petSvg(k, f, mood, cls){
   const {s, p} = petStage(f || 0);
-  return `<svg viewBox="0 0 200 220" class="${cls || ""}" aria-hidden="true">${k === "mochi" ? mochiSvg(s, p, mood) : k === "tree" ? plantSvg(s, p, mood) : critterSvg(k, s, p, mood)}</svg>`;
+  return `<svg viewBox="0 0 200 220" class="${cls || ""}" aria-hidden="true">${k === "mochi" ? mochiSvg(s, p, mood) : k === "tree" ? plantSvg(s, p, mood) : k === "hippo" || k === "hippa" ? hippoSvg(k === "hippa", s, p, mood) : critterSvg(k, s, p, mood)}</svg>`;
 }
 function petMini(pp, size){ if (!pp || !pp.k) return ""; const z = size || 22, mood = pp.fed && dayDiff(pp.fed, today()) > 3 ? "sad" : "happy";
   return `<span class="inline-block align-middle" title="${esc((pp.n || PET_KINDS[pp.k].name) + " · " + PET_KINDS[pp.k].st[pp.s || 0])}" style="width:${z}px;height:${z * 1.1}px">${petSvg(pp.k, pp.f || 0, mood, "w-full h-full")}</span>`; }
@@ -253,7 +317,7 @@ function renderGarden(quick){
   if (!pet){
     v.innerHTML = `<div class="box text-center"><h3 class="text-xl font-extrabold" style="margin-top:0">Chọn người bạn đồng hành</h3>
       <p class="small mute">Mỗi XP bạn học được sẽ thành thức ăn. Bạn phải vào đây thu hoạch thì bé mới lớn, quá ${UNC_KEEP} ngày không thu thì XP bay mất.</p>
-      <div class="grid grid-cols-2 gap-3 sm:gap-4 max-w-2xl mx-auto mt-5">${Object.keys(PET_PICK).map(k => `<button type="button" onclick="gdPick='${k}';renderGarden()" class="rounded-3xl border-2 p-4 transition ${gdPick === k ? "border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/10 shadow-glow" : "border-slate-200 dark:border-slate-700 hover:border-indigo-300"}">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 max-w-3xl mx-auto mt-5">${Object.keys(PET_PICK).map(k => `<button type="button" onclick="gdPick='${k}';renderGarden()" class="rounded-3xl border-2 p-4 transition ${gdPick === k ? "border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/10 shadow-glow" : "border-slate-200 dark:border-slate-700 hover:border-indigo-300"}">
         <div class="h-32 sm:h-36">${petSvg(k, PET_PICK[k][3], "happy", "h-full mx-auto pet-idle")}</div><b class="block mt-2">${PET_PICK[k][0]}</b><span class="text-xs text-slate-500">${PET_PICK[k][1]}</span></button>`).join("")}</div>
       <div class="flex gap-2 max-w-sm mx-auto mt-5"><input id="gdName" type="text" maxlength="20" placeholder="Đặt tên cho bé (mặc định: ${PET_PICK[gdPick][2]})" class="flex-1"><button class="btn pri" onclick="adopt()">Nhận nuôi</button></div></div>`;
     return;
