@@ -162,6 +162,7 @@
       </div>
       <nav id="nav" class="space-y-1">
         <button type="button" data-t="home" class="nav-btn"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Tổng quan</span></button>
+        <button type="button" data-t="topics" class="nav-btn"><i data-lucide="library-big" class="w-4 h-4"></i><span>Chủ đề & bài học</span></button>
         <button type="button" data-t="study" class="nav-btn"><i data-lucide="layers" class="w-4 h-4"></i><span>Flashcards 3D</span><span id="sbDue" class="ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">0</span></button>
         <button type="button" data-t="quiz" class="nav-btn"><i data-lucide="brain" class="w-4 h-4"></i><span>Luyện tập Quiz</span></button>
         <button type="button" data-t="grammar" class="nav-btn"><i data-lucide="spell-check" class="w-4 h-4"></i><span>Ngữ pháp</span><span id="sbGram" class="ml-auto text-[11px] font-semibold text-slate-400"></span></button>
@@ -257,6 +258,11 @@
   </section>
 
   <!-- ===== FLASHCARDS ===== -->
+  <section id="t-topics" class="hide">
+    <div class="mb-2"><h2 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Chủ đề & bài học</h2><p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Mỗi bài 10 từ, xếp theo tần suất xuất hiện: bài đầu là từ hay gặp nhất. Học bài nào, từ đó vào lịch ôn tự động.</p></div>
+    <div id="tpView"></div>
+  </section>
+
   <section id="t-study" class="hide space-y-5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div><h2 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Flashcards 3D</h2><p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Lật thẻ, nghe giọng thật, rồi chấm mức độ nhớ để lên lịch ôn</p></div>
@@ -491,8 +497,9 @@
   </main>
 
   <!-- Mobile bottom nav -->
-  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-2 py-2 grid grid-cols-5 gap-1">
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-2 py-2 grid grid-cols-6 gap-0.5">
     <button type="button" data-t="home" class="mobile-nav-btn"><i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Tổng quan</span></button>
+    <button type="button" data-t="topics" class="mobile-nav-btn"><i data-lucide="library-big" class="w-5 h-5"></i><span>Bài học</span></button>
     <button type="button" data-t="study" class="mobile-nav-btn"><i data-lucide="layers" class="w-5 h-5"></i><span>Thẻ</span></button>
     <button type="button" data-t="quiz" class="mobile-nav-btn"><i data-lucide="brain" class="w-5 h-5"></i><span>Quiz</span></button>
     <button type="button" data-t="grammar" class="mobile-nav-btn"><i data-lucide="spell-check" class="w-5 h-5"></i><span>Ngữ pháp</span></button>
@@ -522,6 +529,7 @@
 <script src="words.js"></script>
 <script src="words2.js"></script>
 <script src="readings.js"></script>
+<script src="topics.js"></script>
 <script src="grammar.js"></script>
 <script src="audio.js"></script>
 <script>
@@ -601,6 +609,7 @@ function go(t, opt){
   document.querySelectorAll(".mobile-nav-btn").forEach(b=>b.className = b.dataset.t === t ? MNAV_ON : MNAV_OFF);
   document.querySelectorAll("main section[id^='t-']").forEach(s=>s.classList.toggle("hide", s.id !== "t-"+t));
   if (t==="home") renderHome();
+  if (t==="topics") renderTopics();
   if (t==="study") startStudy(opt);
   if (t==="quiz"){ document.getElementById("quizSetup").classList.remove("hide"); document.getElementById("quizBox").classList.add("hide"); renderSfxBtn(); }
   if (t==="dict") renderDict();
@@ -789,9 +798,6 @@ let voices = [];
 function loadVoices(){ voices = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v=>/^en/i.test(v.lang)); }
 if (window.speechSynthesis){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 let audioCache = LS.get("audioCache", {});
-function audioFor(c){ return c.audio || (audioCache[base(c.w).toLowerCase()]||{}).a || ""; }
-function ipaFor(c){ return c.ipa || (audioCache[base(c.w).toLowerCase()]||{}).i || ""; }
-function fileUrl(f){ return !f ? "" : /^https?:/.test(f) ? f : "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(f.replace(/ /g,"_")); }
 async function wikiAudio(term){
   // Bản thu người thật trên Wiktionary (Wikimedia Commons, CC BY-SA)
   try{
@@ -823,26 +829,148 @@ async function lookup(word){
   return out;
 }
 function ytLink(w){ return "https://youglish.com/pronounce/" + encodeURIComponent(base(w).replace(/…/g,"").trim()) + "/english"; }
-let player = null;
-async function playCard(c, quiet){
-  let a = audioFor(c);
-  const key = base(c.w).toLowerCase();
-  if (!a && !audioCache[key]){ const r = await lookup(c.w); if (r) a = r.a; }
-  if (a){
-    try{ if (player) player.pause(); player = new Audio(a); player.playbackRate = 1; await player.play(); return "real"; }
-    catch(e){ /* rơi xuống giọng máy */ }
+// ---------- Phát âm tức thì ----------
+// Bản thu người thật (Wiktionary/Commons) dạng MP3 lấy thẳng từ upload.wikimedia.org (không qua chuyển hướng),
+// được tra hàng loạt + tải trước + giải mã sẵn vào bộ nhớ, lưu Cache Storage để lần sau phát ngay và chạy offline.
+function md5(str){
+  const s = unescape(encodeURIComponent(str)), n = s.length, K = [], S = [7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
+  for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i+1)) * 4294967296) | 0;
+  const words = new Array(((n + 8 >> 6) + 1) * 16).fill(0);
+  for (let i = 0; i < n; i++) words[i >> 2] |= s.charCodeAt(i) << (i % 4 * 8);
+  words[n >> 2] |= 0x80 << (n % 4 * 8); words[words.length - 2] = n * 8;
+  let a0 = 0x67452301, b0 = 0xefcdab89|0, c0 = 0x98badcfe|0, d0 = 0x10325476;
+  for (let o = 0; o < words.length; o += 16){
+    let a = a0, b = b0, c = c0, d = d0;
+    for (let i = 0; i < 64; i++){
+      let f, g;
+      if (i < 16){ f = (b & c) | (~b & d); g = i; }
+      else if (i < 32){ f = (d & b) | (~d & c); g = (5*i + 1) % 16; }
+      else if (i < 48){ f = b ^ c ^ d; g = (3*i + 5) % 16; }
+      else { f = c ^ (b | ~d); g = (7*i) % 16; }
+      const t = d; d = c; c = b;
+      const x = (a + f + K[i] + words[o + g]) | 0, r = S[(i >> 4) * 4 + i % 4];
+      b = (b + ((x << r) | (x >>> (32 - r)))) | 0; a = t;
+    }
+    a0 = (a0 + a) | 0; b0 = (b0 + b) | 0; c0 = (c0 + c) | 0; d0 = (d0 + d) | 0;
   }
-  speak(c.w); return "tts";
+  return [a0, b0, c0, d0].map(v => { let h = ""; for (let i = 0; i < 4; i++) h += ((v >>> (i*8)) & 255).toString(16).padStart(2, "0"); return h; }).join("");
+}
+const UPLOAD = "https://upload.wikimedia.org/wikipedia/commons/";
+function commonsName(f){ f = decodeURIComponent(String(f)).replace(/^File:/i, "").replace(/ /g, "_"); return f.charAt(0).toUpperCase() + f.slice(1); }
+function fileUrl(f){
+  if (!f) return "";
+  const m = /Special:FilePath\/(.+)$/.exec(f); if (m) f = m[1];
+  else if (/^https?:/.test(f)) return f;
+  const nm = commonsName(f), h = md5(nm), e = encodeURIComponent(nm);
+  return UPLOAD + "transcoded/" + h[0] + "/" + h.slice(0,2) + "/" + e + "/" + e + ".mp3";
+}
+function origUrl(mp3){ const m = /\/transcoded\/(.\/..\/[^/]+)\//.exec(mp3); return m ? UPLOAD + m[1] : ""; }
+function termKey(w){ return base(w).toLowerCase().replace(/…/g, "").trim(); }
+function audioFor(c){ const x = c.audio || (audioCache[termKey(c.w)] || {}).a || ""; return x ? fileUrl(x) : ""; }
+function ipaFor(c){ return c.ipa || (audioCache[termKey(c.w)] || {}).i || ""; }
+// từ đồng hình khác cách đọc theo loại từ: bản thu thường là danh từ, nên dùng giọng máy cho chắc
+const HETERO = new Set("record present object project contract increase decrease conduct produce permit export import attribute contest conflict protest rebel refund subject suspect transfer upgrade update survey insult address desert discount estimate graduate alternate appropriate associate separate moderate duplicate approximate deliberate advocate delegate coordinate initiate content combine compound converse convert digest entrance extract incline insert minute object perfect progress rebel recall refuse reject segment torment use close lead live read tear wind wound bass bow row sow".split(" "));
+async function resolveAudio(terms){
+  terms = [...new Set(terms.map(termKey))].filter(t => t && !(window.AUDIO || {})[t] && !audioCache[t] && !/[^a-z' -]/.test(t));
+  if (!terms.length || !navigator.onLine) return;
+  const rank = f => /^File:en-us-/i.test(f) ? 0 : /^File:en-(uk|gb)-/i.test(f) ? 1 : /^File:LL-Q1860 \(eng\)/i.test(f) ? 2 : /^File:en-(au|ca|nz|ie)-/i.test(f) ? 3 : /^File:en-/i.test(f) ? 4 : 9;
+  for (let i = 0; i < terms.length; i += 50){
+    const chunk = terms.slice(i, i + 50), found = {};
+    try{
+      let cont = {}, guard = 0, back = {};
+      do {
+        const qs = new URLSearchParams(Object.assign({origin:"*", format:"json", action:"query", prop:"images", imlimit:"max", redirects:"1", titles: chunk.join("|")}, cont));
+        const r = await fetch("https://en.wiktionary.org/w/api.php?" + qs); if (!r.ok) break;
+        const d = await r.json(), q = d.query || {};
+        for (const x of (q.normalized || []).concat(q.redirects || [])) back[x.to] = back[x.from] || x.from;
+        for (const p of Object.values(q.pages || {})){
+          const t = (back[p.title] || p.title).toLowerCase();
+          for (const im of p.images || []) if (/\.(ogg|oga|wav|mp3|flac|opus)$/i.test(im.title) && rank(im.title) < 9){
+            if (!found[t] || rank(im.title) < rank(found[t])) found[t] = im.title; }
+        }
+        cont = d.continue || null; guard++;
+      } while (cont && guard < 4);
+    }catch(e){ continue; }
+    for (const t of chunk){
+      const prev = audioCache[t] || {};
+      audioCache[t] = (found[t] && !HETERO.has(t)) ? Object.assign(prev, {a: found[t].replace(/^File:/, ""), nf: 0}) : Object.assign(prev, {a: "", nf: 1});
+    }
+    LS.set("audioCache", audioCache);
+  }
+}
+const BUF = new Map(); let PRON_GAIN = null, curSrc = null;
+function loadBuf(url){
+  if (BUF.has(url)) return BUF.get(url);
+  const p = (async () => {
+    acInit();
+    let ab = null, cache = null;
+    try{ cache = await caches.open("vp-audio"); const hit = await cache.match(url); if (hit) ab = await hit.arrayBuffer(); }catch(e){}
+    if (!ab){
+      let r = await fetch(url).catch(() => null);
+      if ((!r || !r.ok) && origUrl(url)) r = await fetch(origUrl(url)).catch(() => null);
+      if (!r || !r.ok) throw new Error("audio");
+      ab = await r.arrayBuffer();
+      try{ if (cache) cache.put(url, new Response(ab.slice(0), {headers: {"Content-Type": "audio/mpeg"}})); }catch(e){}
+    }
+    const buf = await new Promise((res, rej) => AC.decodeAudioData(ab, res, rej));
+    p.buf = buf; return buf;
+  })();
+  p.catch(() => BUF.delete(url));
+  BUF.set(url, p); return p;
+}
+function playBuf(buf){
+  acInit(); if (AC.state === "suspended") AC.resume();
+  if (!PRON_GAIN){ PRON_GAIN = AC.createGain(); PRON_GAIN.gain.value = 1; PRON_GAIN.connect(AC.destination); }
+  try{ if (curSrc) curSrc.stop(); }catch(e){}
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const s = AC.createBufferSource(); s.buffer = buf; s.connect(PRON_GAIN); s.start(); curSrc = s;
+}
+let prepQ = [], prepN = 0;
+function pumpPrep(){ while (prepN < 4 && prepQ.length){ const u = prepQ.shift(); if (BUF.has(u)) continue; prepN++; loadBuf(u).catch(()=>{}).finally(() => { prepN--; pumpPrep(); }); } }
+async function prepAudio(cards, max){
+  cards = (cards || []).filter(Boolean).slice(0, max || 40);
+  if (!cards.length) return;
+  await resolveAudio(cards.map(c => c.w));
+  for (const c of cards){ const u = audioFor(c); if (u && !BUF.has(u)) prepQ.push(u); }
+  pumpPrep();
+}
+function playCard(c){
+  if (!c) return;
+  const url = audioFor(c);
+  if (url){
+    const p = loadBuf(url);
+    if (p.buf){ playBuf(p.buf); return "real"; }
+    let late = false; const t = setTimeout(() => { late = true; speak(c.w); }, 650);
+    p.then(b => { if (!late){ clearTimeout(t); playBuf(b); } }).catch(() => { if (!late){ clearTimeout(t); speak(c.w); } });
+    return "loading";
+  }
+  speak(c.w);
+  const k = termKey(c.w);
+  if (!audioCache[k] && !(window.AUDIO || {})[k]) resolveAudio([c.w]).then(() => { const u = audioFor(c); if (u) loadBuf(u).catch(()=>{}); });
+  return "tts";
 }
 function audioBadge(c){ return audioFor(c) ? '<span class="tag mat" title="Bản thu giọng người thật (Wiktionary / Wikimedia Commons)">giọng thật</span>' : '<span class="tag new" title="Chưa có bản thu; đang dùng giọng máy. Bấm YouGlish để nghe người bản xứ nói.">giọng máy</span>'; }
+function bestVoice(){
+  const v = voices.find(v => v.name === settings.voice); if (v) return v;
+  const pref = [/Natural|Neural|Online/i, /Google US English/i, /Samantha|Ava|Allison|Aria|Jenny|Guy|Zira|Daniel|Serena/i, /Google UK English/i];
+  for (const rx of pref){ const x = voices.find(v => rx.test(v.name) && /en[-_](US|GB)/i.test(v.lang)); if (x) return x; }
+  return voices.find(v => /en[-_](US|GB)/i.test(v.lang)) || voices[0];
+}
 function speak(text){
   if (!window.speechSynthesis) return;
+  try{ if (curSrc) curSrc.stop(); }catch(e){}
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(base(text).replace(/…/g,""));
-  const v = voices.find(v=>v.name===settings.voice) || voices.find(v=>/en-(GB|US)/i.test(v.lang));
-  if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+  const u = new SpeechSynthesisUtterance(base(text).replace(/…/g, ""));
+  const v = bestVoice(); if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
   u.rate = settings.rate || 0.9; speechSynthesis.speak(u);
 }
+// Lần chạm đầu tiên: mở khóa âm thanh (iPhone) và "làm nóng" giọng máy để lần đọc đầu không bị trễ
+document.addEventListener("pointerdown", function warm(){
+  try{ acInit(); if (AC.state === "suspended") AC.resume(); }catch(e){}
+  try{ if (window.speechSynthesis){ const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } }catch(e){}
+  document.removeEventListener("pointerdown", warm);
+}, {once: true});
+
 function lev(a,b){ const m=[]; for(let i=0;i<=a.length;i++){ m[i]=[i]; } for(let j=1;j<=b.length;j++) m[0][j]=j;
   for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return m[a.length][b.length]; }
 function norm(s){ return s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim(); }
@@ -913,9 +1041,10 @@ function renderHome(){
 }
 
 // ---------- study ----------
-let queue = [], cur = null, flipped = false, curDir = "en2vi", sessionDone = 0, studyDeck = "";
-function startStudy(deck){
-  if (deck !== undefined) studyDeck = deck || "";
+let studyLabel = "", queue = [], cur = null, flipped = false, curDir = "en2vi", sessionDone = 0, studyDeck = "";
+async function startStudy(deck){
+  const lesson = deck && typeof deck === "object" ? deck : null;
+  if (!lesson && deck !== undefined) studyDeck = deck || "";
   const dl = deckList(), sel = document.getElementById("stDeck");
   sel.innerHTML = `<option value="">Tất cả bộ đang bật</option>` + Object.keys(dl).filter(k=>CARDS.some(c=>c.deck===k)).map(k=>`<option value="${k}" ${k===studyDeck?"selected":""}>${esc(dl[k].name)}</option>`).join("");
   segInit("stDirSeg", settings.dir, v=>{ settings.dir = v; LS.set("settings", settings); if (cur && !flipped){ curDir = v === "mix" ? curDir : v; showCard(); } });
@@ -926,8 +1055,17 @@ function startStudy(deck){
     due = CARDS.filter(c=>c.deck===studyDeck && prog[c.id] && prog[c.id].due <= now).sort((a,b)=>prog[a.id].due-prog[b.id].due);
     nw = CARDS.filter(c=>c.deck===studyDeck && !prog[c.id]).slice(0, left);
   } else { due = dueCards(); nw = newCards(); }
+  if (lesson){ // học theo bài: mọi từ mới trong bài (không tính giới hạn/ngày) + từ đến hạn; nếu đã học hết thì ôn cả bài
+    due = lesson.cs.filter(c=>prog[c.id] && prog[c.id].due <= now); nw = lesson.cs.filter(c=>!prog[c.id]);
+    if (!due.length && !nw.length) due = lesson.cs.slice();
+  }
   queue = due.map(c=>({c, isNew:false})).concat(nw.map(c=>({c, isNew:true})));
-  sessionDone = 0; next();
+  studyLabel = lesson ? (topicList().find(t=>t.id===lesson.tid)||{}).name + " · Bài " + (lesson.i+1) : "";
+  sessionDone = 0;
+  // tra + tải sẵn phát âm trước khi hiện thẻ đầu (tối đa ~0,9 giây)
+  await Promise.race([prepAudio(queue.slice(0, 12).map(x=>x.c), 12), new Promise(r=>setTimeout(r, 900))]);
+  prepAudio(queue.slice(12, 40).map(x=>x.c), 28);
+  next();
 }
 function setGrades(on){ const g = document.getElementById("gradeArea"); g.classList.toggle("opacity-40", !on); g.classList.toggle("pointer-events-none", !on); }
 function next(){
@@ -950,7 +1088,8 @@ function next(){
   }
   empty.classList.add("hide"); stage.classList.remove("hide");
   const nDue = queue.filter(q=>!q.isNew).length + (cur.isNew?0:1), nNew = queue.filter(q=>q.isNew).length + (cur.isNew?1:0);
-  document.getElementById("studyHead").innerHTML = `Ôn: <b class="text-slate-800 dark:text-slate-100">${nDue}</b> &nbsp;•&nbsp; Mới: <b class="text-slate-800 dark:text-slate-100">${nNew}</b> &nbsp;•&nbsp; Đã làm: <b class="text-slate-800 dark:text-slate-100">${sessionDone}</b>`;
+  prepAudio(queue.slice(0, 6).map(q=>q.c), 6);
+  document.getElementById("studyHead").innerHTML = (studyLabel ? `<span class="text-indigo-600 dark:text-indigo-300 font-bold">${esc(studyLabel)}</span> &nbsp;•&nbsp; ` : "") + `Ôn: <b class="text-slate-800 dark:text-slate-100">${nDue}</b> &nbsp;•&nbsp; Mới: <b class="text-slate-800 dark:text-slate-100">${nNew}</b> &nbsp;•&nbsp; Đã làm: <b class="text-slate-800 dark:text-slate-100">${sessionDone}</b>`;
   curDir = settings.dir === "mix" ? (Math.random() < .5 ? "en2vi" : "vi2en") : settings.dir;
   showCard();
 }
@@ -1037,6 +1176,7 @@ function startQuiz(retry){
   launchQuiz(qs);
 }
 function launchQuiz(qs){
+  prepAudio(qs.map(q=>q.c), 30);
   quiz = {qs, i:0, score:0, wrong:[], answered:false, combo:0, maxCombo:0, points:0};
   document.getElementById("quizSetup").classList.add("hide");
   document.getElementById("quizBox").classList.remove("hide");
@@ -1390,6 +1530,7 @@ async function openArticle(id){
   const hits = [];
   for (const c of CARDS){ const r = wordRegex(c.w); if (!r) continue; const si = sents.findIndex(s=>r.test(s)); if (si >= 0) hits.push({c, si}); }
   ART = {a, sents, hits};
+  prepAudio(hits.map(h=>h.c), 60);
   const cl = [...cands.values()].sort((x,y)=>(y.r - x.r) || (y.n - x.n)).slice(0, 80);
   v.innerHTML = `<div class="box"><div class="row"><button class="btn" onclick="renderRead()">← Thư viện</button>
       ${a.url ? `<a class="lnk" href="${esc(a.url)}" target="_blank">Mở bài gốc ↗</a>` : ""}
@@ -1489,6 +1630,7 @@ function openReading(id){
   const r = (window.READINGS||[]).find(x=>x.id===id); if (!r) return;
   const v = document.getElementById("rView"), idx = cardIndex();
   document.getElementById("rHome").classList.add("hide"); document.getElementById("addPanel").classList.add("hide"); v.classList.remove("hide");
+  setTimeout(()=>prepAudio([...new Set((document.getElementById("biBody")||{innerHTML:""}).innerHTML.match(/data-cid="[^"]+"/g)||[])].map(m=>BYID[m.slice(10,-1)]), 60), 50);
   const ids = new Set();
   const body = r.paras.map(([en, vi], i)=>{
     const h = tokHtml(en, idx); (h.match(/data-cid="([^"]+)"/g)||[]).forEach(m=>ids.add(m.slice(10,-1)));
@@ -1577,7 +1719,7 @@ function popRender(c){
 function popShow(el){
   const c = BYID[el.dataset.cid]; if (!c) return;
   const p = popEl(); clearTimeout(popHideT);
-  if (popCid !== c.id){ popCid = c.id; p.innerHTML = popRender(c); p.classList.remove("hide");
+  if (popCid !== c.id){ popCid = c.id; prepAudio([c], 1); p.innerHTML = popRender(c); p.classList.remove("hide");
     if (settings.hoverSpeak) playCard(c);
     if (!ipaFor(c) && !audioCache[base(c.w).toLowerCase()]) lookup(c.w).then(r=>{ const i = document.getElementById("popIpa"); if (r && i && popCid === c.id) i.textContent = r.i || ""; });
   }
@@ -1610,6 +1752,84 @@ document.addEventListener("click", e=>{
 window.addEventListener("scroll", ()=>{ const p = document.getElementById("wpop"); if (p && !p.classList.contains("hide")){ p.classList.add("hide"); popCid = ""; } }, {passive:true});
 
 buildCards(); go("home"); renderSfxBtn();
+// ---------- Chủ đề & bài học (10 từ / bài) ----------
+const LESSON_SIZE = 10;
+let TOPIC_CACHE = null;
+function topicOfCard(c){ return c.deck === "mine" ? "mine" : (window.TOPIC_OF || {})[c.deck + "|" + c.w] || "g_noun"; }
+function topicList(){
+  const T = (window.TOPICS || []).slice();
+  if (CARDS.some(c => c.deck === "mine")) T.push({id:"mine", name:"Từ của bạn", icon:"star", desc:"Từ bạn tự thêm hoặc lấy từ bài đọc"});
+  return T;
+}
+function topicCards(){
+  if (TOPIC_CACHE && TOPIC_CACHE.n === CARDS.length) return TOPIC_CACHE.m;
+  const m = {}; for (const c of CARDS){ const t = topicOfCard(c); (m[t] = m[t] || []).push(c); }
+  TOPIC_CACHE = {n: CARDS.length, m}; return m;
+}
+function lessonsOf(tid){ const cs = topicCards()[tid] || [], L = []; for (let i = 0; i < cs.length; i += LESSON_SIZE) L.push(cs.slice(i, i + LESSON_SIZE)); return L; }
+function lessonStats(cs){ const now = Date.now(); let l = 0, m = 0, d = 0;
+  for (const c of cs){ const p = prog[c.id]; if (p){ l++; if (p.iv >= 21) m++; if (p.due <= now) d++; } } return {l, m, d, n: cs.length}; }
+function ring(p){ const r = 16, C = 2*Math.PI*r; return `<svg viewBox="0 0 40 40" class="w-11 h-11 -rotate-90"><circle cx="20" cy="20" r="${r}" fill="none" stroke="currentColor" stroke-width="4" class="text-slate-100 dark:text-slate-800"/><circle cx="20" cy="20" r="${r}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" class="text-indigo-500" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg>`; }
+function renderTopics(){
+  const v = document.getElementById("tpView"), tc = topicCards();
+  const groups = [["Theo lĩnh vực công việc", t => !/^g_|colloc|phrasal|discourse|mine/.test(t.id)], ["Kỹ năng diễn đạt", t => /colloc|phrasal|discourse/.test(t.id)], ["Từ vựng chung nâng cao", t => /^g_|mine/.test(t.id)]];
+  v.innerHTML = groups.map(([g, f]) => `<h3 class="text-sm font-bold uppercase tracking-wide text-slate-500 mt-6 mb-3">${g}</h3>
+    <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">${topicList().filter(f).map(t => {
+      const cs = tc[t.id] || [], st = lessonStats(cs), nl = Math.ceil(cs.length / LESSON_SIZE);
+      const done = lessonsOf(t.id).filter(L => L.every(c => prog[c.id])).length;
+      return `<button type="button" onclick="openTopic('${t.id}')" class="text-left flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-300 hover:shadow-soft p-4 transition">
+        <div class="relative shrink-0">${ring(cs.length ? st.l / cs.length : 0)}<i data-lucide="${t.icon}" class="w-4 h-4 absolute inset-0 m-auto text-indigo-600 dark:text-indigo-300"></i></div>
+        <div class="min-w-0"><div class="font-bold text-slate-800 dark:text-slate-100 leading-snug">${esc(t.name)}</div>
+          <div class="text-xs text-slate-500 truncate">${esc(t.desc)}</div>
+          <div class="text-xs mt-1"><b class="text-slate-700 dark:text-slate-200">${cs.length}</b> từ · ${nl} bài · <span class="text-emerald-600">${done} bài xong</span>${st.d ? ` · <span class="text-amber-600">${st.d} cần ôn</span>` : ""}</div></div></button>`;
+    }).join("")}</div>`).join("");
+}
+function openTopic(tid){
+  const t = topicList().find(x => x.id === tid); if (!t) return;
+  const v = document.getElementById("tpView"), L = lessonsOf(tid);
+  const nextIdx = L.findIndex(cs => cs.some(c => !prog[c.id]));
+  v.innerHTML = `<div class="flex flex-wrap items-center gap-2 mb-4"><button class="btn" onclick="renderTopics()">← Tất cả chủ đề</button>
+      <h3 class="text-xl font-extrabold text-slate-900 dark:text-white ml-1">${esc(t.name)}</h3>
+      ${nextIdx >= 0 ? `<button class="btn pri ml-auto" onclick="openLesson('${tid}',${nextIdx})"><i data-lucide="play" class="w-4 h-4"></i>Học tiếp: Bài ${nextIdx + 1}</button>` : ""}</div>
+    <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">${L.map((cs, i) => { const st = lessonStats(cs), full = st.l === st.n;
+      return `<button type="button" onclick="openLesson('${tid}',${i})" class="text-left rounded-2xl border ${i === nextIdx ? "border-indigo-400 ring-2 ring-indigo-100 dark:ring-indigo-500/20" : "border-slate-200 dark:border-slate-800"} bg-white dark:bg-slate-900 hover:border-indigo-300 p-4 transition">
+        <div class="flex items-center gap-2"><span class="w-8 h-8 rounded-xl ${full ? "bg-emerald-500 text-white" : "bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300"} flex items-center justify-center text-sm font-extrabold">${full ? "✓" : i + 1}</span>
+          <b class="text-slate-800 dark:text-slate-100">Bài ${i + 1}</b><span class="ml-auto text-xs text-slate-500">${st.l}/${st.n} đã học${st.d ? ` · <span class="text-amber-600">${st.d} cần ôn</span>` : ""}</span></div>
+        <div class="text-xs text-slate-500 mt-2 line-clamp-2">${cs.map(c => esc(c.w)).join(" · ")}</div>
+        <div class="bar mt-2"><i style="width:${100 * st.l / st.n}%"></i></div></button>`; }).join("")}</div>`;
+  window.scrollTo(0, 0);
+}
+function openLesson(tid, i){
+  const t = topicList().find(x => x.id === tid), L = lessonsOf(tid), cs = L[i]; if (!cs) return;
+  const v = document.getElementById("tpView"), st = lessonStats(cs);
+  prepAudio(cs, 10);
+  v.innerHTML = `<div class="flex flex-wrap items-center gap-2 mb-4"><button class="btn" onclick="openTopic('${tid}')">← ${esc(t.name)}</button>
+      <span class="ml-auto flex gap-2">${i > 0 ? `<button class="btn" onclick="openLesson('${tid}',${i - 1})">‹ Bài ${i}</button>` : ""}${i < L.length - 1 ? `<button class="btn" onclick="openLesson('${tid}',${i + 1})">Bài ${i + 2} ›</button>` : ""}</span></div>
+    <div class="box"><div class="flex flex-wrap items-end gap-3"><div><div class="text-[11px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">${esc(t.name)}</div>
+      <h2 style="margin:2px 0 0">Bài ${i + 1} <span class="text-base font-semibold text-slate-500">· ${st.l}/${st.n} đã học</span></h2></div>
+      <div class="ml-auto flex flex-wrap gap-2">
+        <button class="btn pri" onclick="studyLesson('${tid}',${i},false)"><i data-lucide="layers" class="w-4 h-4"></i>${st.l < st.n ? "Học " + (st.n - st.l) + " từ mới" + (st.d ? " + ôn " + st.d : "") : st.d ? "Ôn " + st.d + " từ đến hạn" : "Ôn lại cả bài"}</button>
+        <button class="btn" onclick="quizLesson('${tid}',${i})"><i data-lucide="brain" class="w-4 h-4"></i>Quiz bài này</button>
+        <button class="btn" onclick="playLesson('${tid}',${i})" title="Nghe lần lượt cả 10 từ"><i data-lucide="headphones" class="w-4 h-4"></i>Nghe cả bài</button></div></div>
+      <div class="list mt-4">${cs.map(c => `<div class="it flex items-start gap-3" style="cursor:default">
+        <button type="button" class="shrink-0 w-9 h-9 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 flex items-center justify-center" onclick="playCard(BYID['${c.id}'])"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+        <div class="min-w-0 flex-1"><div><b class="text-slate-900 dark:text-white">${esc(c.w)}</b> <span class="ipa">${esc(ipaFor(c))}</span> <span class="pos">${esc(c.pos)}</span> <span class="tag ${status(c)}">${{new:"mới", lrn:"đang học", mat:"đã thuộc"}[status(c)]}</span></div>
+          <div class="text-slate-700 dark:text-slate-200">${esc(c.vi)}</div>${c.ex ? `<div class="text-sm italic text-slate-500 mt-0.5">${esc(c.ex)}</div>` : ""}</div></div>`).join("")}</div></div>`;
+  window.scrollTo(0, 0);
+}
+let studyLessonSel = null;
+function studyLesson(tid, i, all){ const cs = lessonsOf(tid)[i]; if (!cs) return; studyLessonSel = {tid, i, cs, all}; go("study", studyLessonSel); }
+function quizLesson(tid, i){
+  const cs = lessonsOf(tid)[i]; if (!cs || cs.length < 4){ toast("Bài cần ít nhất 4 từ để làm quiz", "bad"); return; }
+  const qs = shuffle(cs.slice()).map(c => { let t = ["mcvi","mcen","cloze","type"][Math.floor(Math.random()*4)]; if (t === "cloze" && !cloze(c)) t = "mcen"; return {c, t}; });
+  go("quiz"); launchQuiz(qs);
+}
+async function playLesson(tid, i){
+  const cs = lessonsOf(tid)[i]; if (!cs) return;
+  await prepAudio(cs, 10);
+  for (const c of cs){ playCard(c); await new Promise(r => setTimeout(r, 1600)); }
+}
+
 // ---------- Đồng bộ qua GitHub Gist ----------
 const SYNC_FILE = "vocabpro-sync.json", SYNC_DESC = "VocabPro sync (đừng xóa)";
 const SYNC_KEYS = ["newPerDay","dir","decks","knownDecks","sfx","sfxSet","theme","commonN","biMode","hoverSpeak","rate"];
