@@ -148,6 +148,16 @@
   .heat i.l1{background:#c7d2fe}.heat i.l2{background:#a5b4fc}.heat i.l3{background:#818cf8}.heat i.l4{background:#4f46e5}
   .dark .heat i.l1{background:#312e81}.dark .heat i.l2{background:#3730a3}.dark .heat i.l3{background:#4f46e5}.dark .heat i.l4{background:#818cf8}
   #ygWidget iframe{border-radius:16px;max-width:100%}
+  .xp-float{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:80;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;animation:xpRise 1.3s cubic-bezier(.2,.8,.2,1) forwards}
+  .xp-float b{font-size:22px;font-weight:900;color:#fff;background:linear-gradient(135deg,#f59e0b,#ec4899);padding:6px 16px;border-radius:999px;box-shadow:0 10px 30px -8px rgba(236,72,153,.6)}
+  .xp-float span{font-size:12px;font-weight:700;color:#64748b;background:rgba(255,255,255,.9);padding:1px 8px;border-radius:8px}
+  .dark .xp-float span{background:rgba(15,23,42,.9);color:#cbd5e1}
+  @keyframes xpRise{0%{opacity:0;transform:translate(-50%,14px) scale(.7)}18%{opacity:1;transform:translate(-50%,0) scale(1.08)}30%{transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-46px) scale(.96)}}
+  .rk-crown{animation:crown 1.8s ease-in-out infinite}
+  @keyframes crown{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-6px) rotate(6deg)}}
+  .rk-me .relative > span:first-child{box-shadow:0 0 0 4px #6366f1,0 0 24px 4px rgba(99,102,241,.55)}
+  .xp-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:5px 10px;border-radius:999px;background:linear-gradient(135deg,#fef3c7,#fce7f3);color:#9d174d;border:1px solid #fbcfe8}
+  .dark .xp-chip{background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(236,72,153,.15));color:#fbcfe8;border-color:rgba(236,72,153,.3)}
 </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500/20">
@@ -168,6 +178,7 @@
         <button type="button" data-t="grammar" class="nav-btn"><i data-lucide="spell-check" class="w-4 h-4"></i><span>Ngữ pháp</span><span id="sbGram" class="ml-auto text-[11px] font-semibold text-slate-400"></span></button>
         <button type="button" data-t="read" class="nav-btn"><i data-lucide="newspaper" class="w-4 h-4"></i><span>Đọc & nhập từ</span></button>
         <button type="button" data-t="dict" class="nav-btn"><i data-lucide="book-open" class="w-4 h-4"></i><span>Kho từ vựng</span><span id="sbTotal" class="ml-auto text-[11px] font-semibold text-slate-400">0</span></button>
+        <button type="button" data-t="rank" class="nav-btn"><i data-lucide="trophy" class="w-4 h-4"></i><span>Xếp hạng</span><span class="xp-chip ml-auto !py-0.5 !px-2 !text-[11px]"></span></button>
         <div class="h-px bg-slate-200/70 dark:bg-slate-800/70 my-3"></div>
         <button type="button" data-t="guide" class="nav-btn"><i data-lucide="compass" class="w-4 h-4"></i><span>Phương pháp</span></button>
         <button type="button" data-t="settings" class="nav-btn"><i data-lucide="settings-2" class="w-4 h-4"></i><span>Cài đặt</span></button>
@@ -178,6 +189,7 @@
       </div>
     </div>
     <div class="space-y-3">
+      <div id="sbAcc"></div>
       <div class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 dark:from-slate-800/90 dark:to-indigo-950/90 text-white shadow-soft">
         <div class="flex items-center justify-between mb-2"><span class="text-xs font-semibold text-indigo-200">Mục tiêu hôm nay</span><span id="sbGoalText" class="text-xs font-bold">0 / 0</span></div>
         <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden"><div id="sbGoalBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-500" style="width:0%"></div></div>
@@ -194,6 +206,7 @@
   <header class="lg:hidden sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2.5"><div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm"><i data-lucide="sparkles" class="w-4 h-4"></i></div><span class="text-base font-extrabold tracking-tight">VocabPro</span></div>
     <div class="flex items-center gap-2">
+      <button type="button" onclick="go('rank')" class="xp-chip" aria-label="Xếp hạng"></button>
       <button type="button" onclick="go('dict')" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300" aria-label="Kho từ"><i data-lucide="book-open" class="w-4 h-4"></i></button>
       <button type="button" onclick="go('settings')" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300" aria-label="Cài đặt"><i data-lucide="settings-2" class="w-4 h-4"></i></button>
       <button type="button" onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300" aria-label="Sáng tối"><i data-lucide="moon" class="w-4 h-4 dark:hidden"></i><i data-lucide="sun" class="w-4 h-4 hidden dark:inline text-amber-400"></i></button>
@@ -433,9 +446,20 @@
 
   </section>
 
+  <!-- ===== RANK ===== -->
+  <section id="t-rank" class="hide space-y-5">
+    <div><h2 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Bảng xếp hạng</h2><p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Học đều mỗi ngày để leo hạng. Giải tuần reset sáng thứ Hai.</p></div>
+    <div id="rkView" class="space-y-5"></div>
+  </section>
+
   <!-- ===== SETTINGS ===== -->
   <section id="t-settings" class="hide">
     <div class="mb-6"><h2 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Cài đặt</h2></div>
+
+  <div class="box">
+    <h2>Tài khoản</h2>
+    <div id="accBox"></div>
+  </div>
 
   <div class="box">
     <h2>Bộ từ đang học</h2>
@@ -522,6 +546,14 @@
     <div id="ygMsg" class="text-sm text-slate-500 dark:text-slate-400 mb-3"></div>
     <div id="ygWidget"></div>
     <p class="text-xs text-slate-400 mt-3">Video từ YouTube qua YouGlish, cần internet. Mẹo: bấm nút "next" trong khung để nghe thêm ngữ cảnh khác. <a id="ygOut" class="lnk" target="_blank">Mở trên youglish.com ↗</a></p>
+  </div>
+</div>
+
+<div id="accModal" class="hide fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
+  <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeAcc()"></div>
+  <div class="relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6">
+    <button type="button" onclick="closeAcc()" class="absolute top-3 right-3 p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Đóng"><i data-lucide="x" class="w-5 h-5"></i></button>
+    <div id="accBody"></div>
   </div>
 </div>
 
@@ -613,7 +645,8 @@ function go(t, opt){
   if (t==="study") startStudy(opt);
   if (t==="quiz"){ document.getElementById("quizSetup").classList.remove("hide"); document.getElementById("quizBox").classList.add("hide"); renderSfxBtn(); }
   if (t==="dict") renderDict();
-  if (t==="settings"){ renderSettings(); syncUI(); }
+  if (t==="settings"){ renderSettings(); syncUI(); if (typeof renderAccountBox==="function") renderAccountBox(); }
+  if (t==="rank" && typeof renderRank==="function") renderRank();
   if (t==="grammar") renderGrammar();
   if (t==="read") renderRead();
   renderSidebar();
@@ -1929,5 +1962,7 @@ window.addEventListener("appinstalled", ()=>{ const h = document.getElementById(
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(()=>{});
 if (matchMedia("(display-mode: standalone)").matches || navigator.standalone){ const h = document.getElementById("installHint"); if (h) h.textContent = "Bạn đang dùng bản đã cài."; }
 </script>
+<script src="firebase-config.js"></script>
+<script src="account.js"></script>
 </body>
 </html>

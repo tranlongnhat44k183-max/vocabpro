@@ -1,0 +1,29 @@
+rules_version = '2';
+// Dán toàn bộ file này vào Firebase Console > Firestore Database > Rules > Publish.
+// Đổi "nhat@vocabpro.app" nếu tên đăng nhập admin khác.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.email == "nhat@vocabpro.app"; }
+    function isMember() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function num(m, k) { return m.get(k, 0); }
+
+    match /users/{uid} {
+      allow read: if isMember() || isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys()
+             .hasAny(["role", "username", "createdBy", "createdAt", "active"])
+        && num(request.resource.data, "xp") >= num(resource.data, "xp")
+        && num(request.resource.data, "xp") - num(resource.data, "xp") <= 3000
+        && num(request.resource.data, "week") <= num(request.resource.data, "xp")
+        && num(request.resource.data, "month") <= num(request.resource.data, "xp")
+        && request.resource.data.get("name", "").size() <= 30
+      );
+    }
+    match /progress/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid && isMember();
+    }
+  }
+}
