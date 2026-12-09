@@ -9,9 +9,9 @@ const FB = {ready: false, user: null, me: null, db: null, auth: null, board: [],
 
 // ---------------- XP & cấp bậc ----------------
 const LEVELS = [
-  [0, "Intern", "🌱"], [200, "Analyst", "📈"], [600, "Senior Analyst", "📊"], [1200, "Associate", "💼"],
-  [2200, "Senior Associate", "🧭"], [3600, "Manager", "🎯"], [5500, "Senior Manager", "🏅"], [8000, "Director", "⭐"],
-  [11500, "Vice President", "🚀"], [16000, "Managing Director", "🏆"], [22000, "Partner", "💎"], [30000, "Chairman", "👑"]];
+  [0, "Trứng Cút", "🥚"], [200, "Gà Bông", "🐣"], [600, "Thỏ Chăm Chỉ", "🐰"], [1200, "Mèo Mập", "🐱"],
+  [2200, "Cún Lém Lỉnh", "🐶"], [3600, "Gấu Trúc", "🐼"], [5500, "Cáo Tinh Anh", "🦊"], [8000, "Cú Thông Thái", "🦉"],
+  [11500, "Cá Heo Bay", "🐬"], [16000, "Kỳ Lân", "🦄"], [22000, "Rồng Con", "🐲"], [30000, "Huyền Thoại", "🌟"]];
 function levelOf(xp){ let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i+1][0]) i++;
   const [lo, name, ic] = LEVELS[i], hi = (LEVELS[i+1] || [lo + 10000])[0];
   return {i, n: i + 1, name, ic, lo, hi, pct: Math.min(1, (xp - lo) / (hi - lo))}; }
@@ -26,7 +26,7 @@ function xpRoll(){ const w = weekId(), m = monthId(); if (XP.wk !== w){ XP.wk = 
 function addXP(n, why, el){
   if (!n) return; xpRoll();
   const before = levelOf(XP.total).n;
-  XP.total += n; XP.week += n; XP.month += n; XP.pending += n; XP.days[today()] = (XP.days[today()] || 0) + n;
+  XP.total += n; XP.week += n; XP.month += n; XP.pending += n; XP.days[today()] = (XP.days[today()] || 0) + n; XP.unc = XP.unc || {}; XP.unc[today()] = (XP.unc[today()] || 0) + n;
   LS.set("xp", XP); xpFloat("+" + n + " XP", why); renderXpChip();
   const after = levelOf(XP.total);
   if (after.n > before){ setTimeout(() => { toast(`Lên cấp ${after.n}: ${after.ic} ${after.name}!`, "ok"); celebrate(); sfxPlay("done"); }, 400); }
@@ -40,6 +40,7 @@ function renderXpChip(){
   xpRoll(); const L = levelOf(XP.total);
   document.querySelectorAll(".xp-chip").forEach(e => e.innerHTML = `<span>${L.ic}</span><b>${XP.total.toLocaleString("vi-VN")}</b><span class="opacity-70">XP</span>`);
   const sb = document.getElementById("sbAcc"); if (sb) sb.innerHTML = accSidebar();
+  if (typeof gdBadge === "function") gdBadge();
 }
 // Thưởng: mục tiêu ngày, hoàn thành bài, đọc bài
 function checkDailyGoal(){
@@ -104,11 +105,12 @@ async function fbInit(){
       if (!FB.me){ toast("Tài khoản chưa được admin kích hoạt.", "bad"); }
       else {
         // máy dùng chung: XP trên máy thuộc người khác -> lấy theo server
-        if (XP.uid && XP.uid !== u.uid){ XP = {total: 0, wk: weekId(), week: 0, mo: monthId(), month: 0, pending: 0, lessons: {}, goals: {}, reads: {}, days: {}}; }
+        if (XP.uid && XP.uid !== u.uid){ XP = {total: 0, wk: weekId(), week: 0, mo: monthId(), month: 0, pending: 0, lessons: {}, goals: {}, reads: {}, days: {}, unc: {}, pet: null}; }
         XP.uid = u.uid;
         // gộp XP: lấy max giữa máy và server rồi đẩy phần chênh
         if ((FB.me.xp || 0) > XP.total){ XP.total = FB.me.xp; if (FB.me.wk === weekId()) XP.week = Math.max(XP.week, FB.me.week || 0); if (FB.me.mo === monthId()) XP.month = Math.max(XP.month, FB.me.month || 0); XP.pending = 0; LS.set("xp", XP); }
         else XP.pending = XP.total - (FB.me.xp || 0);
+        if (typeof petMerge === "function") petMerge(FB.me.pet);
         pushXP(true); syncNow(false);
       }
     }
@@ -126,6 +128,7 @@ async function pushXP(force){
   const inc = Math.min(XP.pending, 3000), ref = FB.db.collection("users").doc(FB.user.uid), F = firebase.firestore.FieldValue;
   const learned = Object.keys(prog).filter(k => !k.startsWith("gram::")).length;
   const upd = {xp: F.increment(inc), streak: streak(), words: learned, lessons: Object.keys(XP.lessons).length, lastActive: today(), updatedAt: F.serverTimestamp()};
+  if (typeof petPublic === "function"){ const pp = petPublic(); if (pp) upd.pet = pp; }
   if (FB.me.wk === XP.wk){ upd.week = F.increment(inc); } else { upd.wk = XP.wk; upd.week = XP.week; }
   if (FB.me.mo === XP.mo){ upd.month = F.increment(inc); } else { upd.mo = XP.mo; upd.month = XP.month; }
   try{ await ref.update(upd); XP.pending -= inc; LS.set("xp", XP);
@@ -278,7 +281,7 @@ async function renderRank(force){
         <div class="rounded-2xl bg-white/15 px-4 py-2.5"><div class="text-2xl font-extrabold">${rk ? "#" + rk : "–"}</div><div class="text-[11px] text-indigo-100">${n ? "trên " + n + " người" : "hạng"}</div></div></div></div></div>`;
   const howXP = `<div class="box"><h3 style="margin-top:0">Cách kiếm XP</h3><div class="grid sm:grid-cols-3 gap-2 text-sm">
     ${[["layers","Ôn 1 thẻ","+10 (Khó +5, Lại +2)"],["sparkles","Học từ mới","+5 thêm"],["zap","Quiz đúng","+10, combo ≥3: +15"],["spell-check","Ngữ pháp đúng","+8"],["book-check","Xong 1 bài 10 từ","+50"],["target","Đạt mục tiêu ngày","+30 + 5×chuỗi ngày (tối đa +50)"],["newspaper","Đọc bài mới","+20"]].map(([i,a,b]) => `<div class="flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2"><i data-lucide="${i}" class="w-4 h-4 text-indigo-500"></i><span class="flex-1">${a}</span><b class="text-indigo-600 dark:text-indigo-300">${b}</b></div>`).join("")}</div>
-    <p class="small mute mt-3">Giải tuần reset sáng thứ Hai. Cấp bậc theo nấc sự nghiệp: Intern → Analyst → Associate → Manager → Director → VP → MD → Partner → Chairman.</p></div>`;
+    <p class="small mute mt-3">Giải tuần reset sáng thứ Hai. Cấp bậc: 🥚 Trứng Cút → 🐣 Gà Bông → 🐰 Thỏ Chăm Chỉ → 🐱 Mèo Mập → 🐶 Cún → 🐼 Gấu Trúc → 🦊 Cáo → 🦉 Cú → 🐬 Cá Heo Bay → 🦄 Kỳ Lân → 🐲 Rồng Con → 🌟 Huyền Thoại. XP kiếm được phải vào Vườn thu hoạch để nuôi bé.</p></div>`;
   if (!FB.me){
     v.innerHTML = hero(0, 0) + `<div class="box text-center"><div class="text-4xl">🏁</div><h3>Đăng nhập để vào bảng xếp hạng</h3><p class="small mute">XP bạn kiếm trên máy này vẫn được giữ và cộng vào tài khoản khi đăng nhập.</p>
       <button class="btn pri mt-2" onclick="openLogin()">Đăng nhập</button></div>` + howXP; return;
@@ -297,12 +300,12 @@ async function renderRank(force){
   const pod = [R[1], R[0], R[2]].map((u, j) => { if (!u) return `<div></div>`; const place = [2, 1, 3][j], h = ["h-24", "h-32", "h-20"][j], col = ["from-slate-300 to-slate-400", "from-amber-300 to-yellow-500", "from-orange-300 to-amber-600"][j];
     return `<div class="flex flex-col items-center ${u.uid === me ? "rk-me" : ""}">${place === 1 ? '<div class="text-3xl rk-crown">👑</div>' : ""}
       <div class="relative">${avatarHtml(u, place === 1 ? "w-20 h-20 text-2xl ring-4 ring-amber-300" : "w-16 h-16 text-lg ring-4 ring-white dark:ring-slate-900")}<span class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white dark:bg-slate-900 shadow flex items-center justify-center text-sm font-extrabold">${place}</span></div>
-      <b class="mt-2 text-sm text-center leading-tight max-w-[110px] truncate">${esc(u.name)}</b><span class="text-xs text-slate-500">${levelOf(u.xp || 0).ic} ${levelOf(u.xp || 0).name}</span>
+      <b class="mt-2 text-sm text-center leading-tight max-w-[110px] truncate">${esc(u.name)}</b>${u.pet && typeof petMini === "function" ? `<span class="-mt-0.5">${petMini(u.pet, 30)}</span>` : ""}<span class="text-xs text-slate-500">${levelOf(u.xp || 0).ic} ${levelOf(u.xp || 0).name}</span>
       <div class="mt-2 w-full max-w-[120px] ${h} rounded-t-2xl bg-gradient-to-b ${col} flex items-start justify-center pt-2 text-white font-extrabold shadow-inner">${u.sc.toLocaleString("vi-VN")}<span class="text-[10px] font-semibold ml-0.5 mt-1">XP</span></div></div>`; }).join("");
   const rows = R.slice(3).map((u, k) => { const r = k + 4, isMe = u.uid === me;
     return `<div class="flex items-center gap-3 px-3 py-2.5 rounded-2xl ${isMe ? "bg-indigo-50 dark:bg-indigo-500/15 ring-2 ring-indigo-300 dark:ring-indigo-500/40" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}">
       <span class="w-7 text-center font-extrabold text-slate-400">${r}</span>${avatarHtml(u, "w-10 h-10 text-sm")}
-      <div class="min-w-0 flex-1"><div class="flex items-center gap-2"><b class="truncate">${esc(u.name)}${isMe ? " (bạn)" : ""}</b><span class="text-xs text-slate-500 shrink-0">${levelOf(u.xp || 0).ic}<span class="hidden sm:inline"> ${levelOf(u.xp || 0).name}</span></span></div>
+      <div class="min-w-0 flex-1"><div class="flex items-center gap-2"><b class="truncate">${esc(u.name)}${isMe ? " (bạn)" : ""}</b>${u.pet && typeof petMini === "function" ? petMini(u.pet) : ""}<span class="text-xs text-slate-500 shrink-0">${levelOf(u.xp || 0).ic}<span class="hidden sm:inline"> ${levelOf(u.xp || 0).name}</span></span></div>
         <div class="bar mt-1.5"><i style="width:${top ? 100 * u.sc / top : 0}%"></i></div></div>
       <div class="text-right shrink-0"><b>${u.sc.toLocaleString("vi-VN")}</b><div class="text-[11px] text-slate-500">${u.streak ? "🔥" + u.streak : ""}</div></div></div>`; }).join("");
   v.innerHTML = hero(myRank, R.length) +

@@ -178,6 +178,7 @@
         <button type="button" data-t="grammar" class="nav-btn"><i data-lucide="spell-check" class="w-4 h-4"></i><span>Ngữ pháp</span><span id="sbGram" class="ml-auto text-[11px] font-semibold text-slate-400"></span></button>
         <button type="button" data-t="read" class="nav-btn"><i data-lucide="newspaper" class="w-4 h-4"></i><span>Đọc & nhập từ</span></button>
         <button type="button" data-t="dict" class="nav-btn"><i data-lucide="book-open" class="w-4 h-4"></i><span>Kho từ vựng</span><span id="sbTotal" class="ml-auto text-[11px] font-semibold text-slate-400">0</span></button>
+        <button type="button" data-t="garden" class="nav-btn"><i data-lucide="sprout" class="w-4 h-4"></i><span>Vườn của tôi</span><span class="gd-badge hide ml-auto"></span></button>
         <button type="button" data-t="rank" class="nav-btn"><i data-lucide="trophy" class="w-4 h-4"></i><span>Xếp hạng</span><span class="xp-chip ml-auto !py-0.5 !px-2 !text-[11px]"></span></button>
         <div class="h-px bg-slate-200/70 dark:bg-slate-800/70 my-3"></div>
         <button type="button" data-t="guide" class="nav-btn"><i data-lucide="compass" class="w-4 h-4"></i><span>Phương pháp</span></button>
@@ -241,6 +242,7 @@
       </div>
     </div>
 
+    <div id="gdHome"></div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4" id="kpis"></div>
 
     <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -446,6 +448,12 @@
 
   </section>
 
+  <!-- ===== GARDEN ===== -->
+  <section id="t-garden" class="hide space-y-5">
+    <div><h2 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Vườn của tôi</h2><p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">XP học được mỗi ngày là thức ăn. Vào đây thu hoạch để bé lớn lên.</p></div>
+    <div id="gdView"></div>
+  </section>
+
   <!-- ===== RANK ===== -->
   <section id="t-rank" class="hide space-y-5">
     <div><h2 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Bảng xếp hạng</h2><p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Học đều mỗi ngày để leo hạng. Giải tuần reset sáng thứ Hai.</p></div>
@@ -521,13 +529,14 @@
   </main>
 
   <!-- Mobile bottom nav -->
-  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-2 py-2 grid grid-cols-6 gap-0.5">
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-2 py-2 grid grid-cols-7 gap-0.5">
     <button type="button" data-t="home" class="mobile-nav-btn"><i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Tổng quan</span></button>
     <button type="button" data-t="topics" class="mobile-nav-btn"><i data-lucide="library-big" class="w-5 h-5"></i><span>Bài học</span></button>
     <button type="button" data-t="study" class="mobile-nav-btn"><i data-lucide="layers" class="w-5 h-5"></i><span>Thẻ</span></button>
     <button type="button" data-t="quiz" class="mobile-nav-btn"><i data-lucide="brain" class="w-5 h-5"></i><span>Quiz</span></button>
     <button type="button" data-t="grammar" class="mobile-nav-btn"><i data-lucide="spell-check" class="w-5 h-5"></i><span>Ngữ pháp</span></button>
     <button type="button" data-t="read" class="mobile-nav-btn"><i data-lucide="newspaper" class="w-5 h-5"></i><span>Đọc</span></button>
+    <button type="button" data-t="garden" class="mobile-nav-btn" style="position:relative"><i data-lucide="sprout" class="w-5 h-5"></i><span>Vườn</span><span class="gd-badge hide absolute top-0 right-1"></span></button>
   </nav>
 </div>
 
@@ -647,6 +656,7 @@ function go(t, opt){
   if (t==="dict") renderDict();
   if (t==="settings"){ renderSettings(); syncUI(); if (typeof renderAccountBox==="function") renderAccountBox(); }
   if (t==="rank" && typeof renderRank==="function") renderRank();
+  if (t==="garden" && typeof renderGarden==="function") renderGarden();
   if (t==="grammar") renderGrammar();
   if (t==="read") renderRead();
   renderSidebar();
@@ -1964,5 +1974,6 @@ if (matchMedia("(display-mode: standalone)").matches || navigator.standalone){ c
 </script>
 <script src="firebase-config.js"></script>
 <script src="account.js"></script>
+<script src="garden.js"></script>
 </body>
 </html>
