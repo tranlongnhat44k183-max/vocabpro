@@ -98,7 +98,7 @@ function mochiSvg(s, p, mood){
   if (s >= 8) g += sparkles(7, 3);
   g += `<ellipse cx="100" cy="206" rx="${rx * .9}" ry="7" fill="#000" opacity=".08"/>`;
   g += `<g class="${sad ? "pet-slow" : "pet-bob"}" style="transform-origin:100px 205px">`;
-  if (s >= 6) g += [-1, 1].map(d => `<ellipse class="pet-wing" style="transform-origin:${100 + d * rx * .8}px ${cy}px" cx="${100 + d * (rx + 8)}" cy="${cy - 6}" rx="${r * .38}" ry="${r * .22}" fill="#fff" stroke="#e0e7ff" stroke-width="2" transform="rotate(${d * -25} ${100 + d * (rx + 8)} ${cy - 6})"/>`).join("");
+  if (s >= 6) g += [-1, 1].map(d => `<ellipse class="pet-wing" style="transform-origin:${100 + d * rx * .8}px ${cy}px" cx="${100 + d * (rx + 8)}" cy="${cy - 6}" rx="${r * .38}" ry="${r * .22}" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="2.5" transform="rotate(${d * -25} ${100 + d * (rx + 8)} ${cy - 6})"/>`).join("");
   if (s >= 3) g += [-1, 1].map(d => { const x = 100 + d * rx * .55, y = cy - r * .72; return `<path d="M${x - 12} ${y + 8} L${x + d * 4} ${y - 18} L${x + 12} ${y + 6} Z" fill="${body}" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/><path d="M${x - 5} ${y + 4} L${x + d * 3} ${y - 8} L${x + 5} ${y + 3}Z" fill="#fda4af"/>`; }).join("");
   g += `<ellipse cx="100" cy="${cy}" rx="${rx}" ry="${r * .92}" fill="${body}" stroke="${edge}" stroke-width="3"/><ellipse cx="${100 - rx * .45}" cy="${cy - r * .45}" rx="${r * .22}" ry="${r * .12}" fill="#fff" opacity=".9"/>`;
   if (s === 1) g += `<path d="M${100 - rx} ${cy + r * .35} L${100 - rx * .6} ${cy + r * .15} L${100 - rx * .3} ${cy + r * .4} L100 ${cy + r * .1} L${100 + rx * .3} ${cy + r * .4} L${100 + rx * .6} ${cy + r * .15} L${100 + rx} ${cy + r * .35} L${100 + rx * .85} 204 L${100 - rx * .85} 204Z" fill="#fff7ed" stroke="#fdba74" stroke-width="2.5"/>`;
@@ -216,7 +216,7 @@ function renderGarden(quick){
         <div id="gdPet" class="w-64 h-72 sm:w-72 sm:h-80 ${quick ? "" : "pet-in"}">${petSvg(pet.k, pet.f, mood, "w-full h-full")}</div>
       </div>${orbs}</div>`;
   const tl = K.st.map((name, i) => `<div class="flex flex-col items-center gap-1 min-w-[64px] ${i > st.s ? "opacity-40 grayscale" : ""}"><div class="w-14 h-16 rounded-2xl ${i === st.s ? "bg-indigo-50 dark:bg-indigo-500/15 ring-2 ring-indigo-400" : "bg-slate-50 dark:bg-slate-800/60"} p-1">${i > st.s ? `<div class="w-full h-full flex items-center justify-center text-xl">🔒</div>` : petSvg(pet.k, PET_T[i], "happy", "w-full h-full")}</div><span class="text-[10px] font-semibold text-center leading-tight">${name}</span><span class="text-[9px] text-slate-400">${PET_T[i]}</span></div>`).join("");
-  v.innerHTML = `<div class="grid lg:grid-cols-[1.4fr_1fr] gap-5">
+  v.innerHTML = `<div class="gd-grid">
     ${scene}
     <div class="space-y-4">
       <div class="box" style="margin:0"><div class="flex items-center gap-2"><h3 class="text-2xl font-extrabold" style="margin:0">${esc(pet.n)}</h3><button class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" onclick="renameP()" title="Đổi tên"><i data-lucide="pencil" class="w-4 h-4"></i></button>
@@ -238,6 +238,7 @@ function renderGarden(quick){
 // ---------- CSS ----------
 (function(){
   const css = `
+  .gd-grid{display:grid;gap:20px}@media(min-width:1024px){.gd-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
   .pet-bob{animation:petBob 2.4s ease-in-out infinite}.pet-slow{animation:petBob 4.5s ease-in-out infinite}
   @keyframes petBob{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(.96) scaleX(1.03) translateY(2px)}}
   .pet-sway{animation:petSway 4s ease-in-out infinite}@keyframes petSway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
