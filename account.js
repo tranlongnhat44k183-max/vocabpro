@@ -302,7 +302,7 @@ async function renderRank(force){
   const rows = R.slice(3).map((u, k) => { const r = k + 4, isMe = u.uid === me;
     return `<div class="flex items-center gap-3 px-3 py-2.5 rounded-2xl ${isMe ? "bg-indigo-50 dark:bg-indigo-500/15 ring-2 ring-indigo-300 dark:ring-indigo-500/40" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}">
       <span class="w-7 text-center font-extrabold text-slate-400">${r}</span>${avatarHtml(u, "w-10 h-10 text-sm")}
-      <div class="min-w-0 flex-1"><div class="flex items-center gap-2"><b class="truncate">${esc(u.name)}${isMe ? " (bạn)" : ""}</b><span class="text-xs text-slate-500 shrink-0">${levelOf(u.xp || 0).ic} ${levelOf(u.xp || 0).name}</span></div>
+      <div class="min-w-0 flex-1"><div class="flex items-center gap-2"><b class="truncate">${esc(u.name)}${isMe ? " (bạn)" : ""}</b><span class="text-xs text-slate-500 shrink-0">${levelOf(u.xp || 0).ic}<span class="hidden sm:inline"> ${levelOf(u.xp || 0).name}</span></span></div>
         <div class="bar mt-1.5"><i style="width:${top ? 100 * u.sc / top : 0}%"></i></div></div>
       <div class="text-right shrink-0"><b>${u.sc.toLocaleString("vi-VN")}</b><div class="text-[11px] text-slate-500">${u.streak ? "🔥" + u.streak : ""}</div></div></div>`; }).join("");
   v.innerHTML = hero(myRank, R.length) +
