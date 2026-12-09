@@ -1,7 +1,7 @@
 // Service worker: chạy offline sau lần mở đầu tiên.
 // File của app: ưu tiên mạng (để nhận bản cập nhật), mất mạng thì dùng bản đã lưu.
 // Thư viện CDN (Tailwind, icon, font, confetti): dùng bản đã lưu, cập nhật ngầm.
-const VERSION = "vp-2026-12-09d";
+const VERSION = "vp-2026-12-09e";
 const APP = ["./", "./index.html", "./words.js", "./words2.js", "./grammar.js", "./audio.js", "./readings.js", "./topics.js", "./account.js", "./firebase-config.js", "./garden.js",
   "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 const CDN = ["https://cdn.tailwindcss.com/3.4.17", "https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js",
@@ -28,7 +28,7 @@ self.addEventListener("fetch", e => {
   if (url.origin === location.origin){
     e.respondWith((async () => {
       try{
-        const r = await fetch(req);
+        const r = await fetch(req.mode === "navigate" ? req.url : req, {cache: "no-cache"});
         if (r.ok){ const c = await caches.open(VERSION); c.put(req, r.clone()); }
         return r;
       }catch(err){

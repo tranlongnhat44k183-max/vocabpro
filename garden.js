@@ -1,5 +1,5 @@
 // VocabPro – Vườn: XP kiếm được mỗi ngày phải vào thu hoạch để nuôi cây / bé Mochi
-const PET_T = [0, 30, 100, 250, 500, 900, 1500, 2400, 3600, 5500];
+const PET_T = [0, 30, 120, 300, 600, 1100, 1900, 3000, 4500, 7000];
 const PET_KINDS = {
   tree: {name: "Cây Bông", orb: "💧", unit: "giọt nước", verb: "Tưới",
     st: ["Hạt giống", "Nảy mầm", "Chồi non", "Cây con", "Ra nụ", "Nở hoa", "Kết trái", "Cây lớn", "Cổ thụ", "Cây thần"]},
@@ -179,7 +179,7 @@ function hearts(){
 let gdPick = "tree";
 function adopt(){
   const n = (document.getElementById("gdName").value || "").trim().slice(0, 20) || PET_KINDS[gdPick].name;
-  const gift = Math.min(XP.total || 0, 300);
+  const gift = Math.min(XP.total || 0, 50);
   XP.pet = {k: gdPick, n, f: 0, born: today(), fed: today()};
   XP.unc = XP.unc || {}; if (gift && !XP.unc.gift) XP.unc.gift = gift;
   LS.set("xp", XP); sfxPlay("combo"); celebrate(); renderGarden(); gdBadge();
@@ -196,7 +196,7 @@ function renderGarden(quick){
     v.innerHTML = `<div class="box text-center"><h3 class="text-xl font-extrabold" style="margin-top:0">Chọn người bạn đồng hành</h3>
       <p class="small mute">Mỗi XP bạn học được sẽ thành thức ăn. Bạn phải vào đây thu hoạch thì bé mới lớn, quá ${UNC_KEEP} ngày không thu thì XP bay mất.</p>
       <div class="grid grid-cols-2 gap-4 max-w-lg mx-auto mt-5">${["tree", "mochi"].map(k => `<button type="button" onclick="gdPick='${k}';renderGarden()" class="rounded-3xl border-2 p-4 transition ${gdPick === k ? "border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/10 shadow-glow" : "border-slate-200 dark:border-slate-700 hover:border-indigo-300"}">
-        <div class="h-36">${petSvg(k, k === "tree" ? 1000 : 1600, "happy", "h-full mx-auto pet-idle")}</div><b class="block mt-2">${k === "tree" ? "🌱 Trồng cây" : "🍡 Nuôi bé Mochi"}</b><span class="text-xs text-slate-500">${k === "tree" ? "Từ hạt giống thành cây thần" : "Từ quả trứng thành Mochi cầu vồng"}</span></button>`).join("")}</div>
+        <div class="h-36">${petSvg(k, k === "tree" ? 1200 : 2000, "happy", "h-full mx-auto pet-idle")}</div><b class="block mt-2">${k === "tree" ? "🌱 Trồng cây" : "🍡 Nuôi bé Mochi"}</b><span class="text-xs text-slate-500">${k === "tree" ? "Từ hạt giống thành cây thần" : "Từ quả trứng thành Mochi cầu vồng"}</span></button>`).join("")}</div>
       <div class="flex gap-2 max-w-sm mx-auto mt-5"><input id="gdName" type="text" maxlength="20" placeholder="Đặt tên cho bé (vd: ${gdPick === "tree" ? "Bông" : "Bánh Bao"})" class="flex-1"><button class="btn pri" onclick="adopt()">Nhận nuôi</button></div></div>`;
     return;
   }
@@ -208,10 +208,10 @@ function renderGarden(quick){
   const pos = [[8, 18], [78, 12], [4, 58], [82, 52], [16, 80], [72, 82], [44, 6], [40, 86]];
   const orbs = U.slice(-8).map((u, i) => `<button type="button" data-orb="${u.k}" onclick="collect('${u.k}',this)" class="gd-orb absolute flex flex-col items-center" style="left:${pos[i][0]}%;top:${pos[i][1]}%;animation-delay:${i * .3}s">
       <span class="gd-orb-ball ${u.warn ? "warn" : ""}">${K.orb}<b>${u.v}</b></span><span class="text-[10px] font-bold ${night ? "text-indigo-100" : "text-slate-600"} bg-white/60 dark:bg-slate-900/50 rounded-full px-1.5 mt-0.5">${u.warn ? "⚠ " : ""}${u.label}</span></button>`).join("");
-  const scene = `<div class="relative overflow-hidden rounded-3xl ${night ? "bg-gradient-to-b from-indigo-950 via-indigo-800 to-violet-700" : "bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-50"} dark:from-indigo-950 dark:via-indigo-900 dark:to-violet-900 shadow-soft" style="min-height:380px">
+  const scene = `<div class="relative overflow-hidden rounded-3xl ${night ? "bg-gradient-to-b from-indigo-950 via-indigo-800 to-violet-700" : "bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-50"} dark:from-indigo-950 dark:via-indigo-900 dark:to-violet-900 shadow-soft flex flex-col" style="min-height:400px">
       ${night ? `<div class="absolute right-8 top-6 w-12 h-12 rounded-full bg-amber-100 shadow-[0_0_40px_10px_rgba(254,243,199,.35)]"></div>` : `<div class="absolute right-8 top-6 w-14 h-14 rounded-full bg-amber-300 shadow-[0_0_50px_14px_rgba(252,211,77,.6)]"></div><div class="gd-cloud absolute left-6 top-10"></div><div class="gd-cloud absolute left-1/2 top-4" style="animation-duration:38s;transform:scale(.7)"></div>`}
       <div class="absolute inset-x-0 bottom-0 h-20 ${night ? "bg-emerald-900/60" : "bg-gradient-to-b from-emerald-200 to-emerald-300"} dark:bg-emerald-900/50 rounded-t-[50%]"></div>
-      <div class="relative flex flex-col items-center pt-5">
+      <div class="relative flex-1 flex flex-col items-center justify-end pt-5 pb-2">
         <div class="gd-say relative px-4 py-2 rounded-2xl bg-white dark:bg-slate-800 shadow text-sm font-semibold text-slate-700 dark:text-slate-100 max-w-[80%] text-center">${esc(say)}</div>
         <div id="gdPet" class="w-64 h-72 sm:w-72 sm:h-80 ${quick ? "" : "pet-in"}">${petSvg(pet.k, pet.f, mood, "w-full h-full")}</div>
       </div>${orbs}</div>`;
@@ -238,7 +238,7 @@ function renderGarden(quick){
 // ---------- CSS ----------
 (function(){
   const css = `
-  .gd-grid{display:grid;gap:20px}@media(min-width:1024px){.gd-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+  .gd-grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}@media(min-width:1024px){.gd-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
   .pet-bob{animation:petBob 2.4s ease-in-out infinite}.pet-slow{animation:petBob 4.5s ease-in-out infinite}
   @keyframes petBob{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(.96) scaleX(1.03) translateY(2px)}}
   .pet-sway{animation:petSway 4s ease-in-out infinite}@keyframes petSway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
