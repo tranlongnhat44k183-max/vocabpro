@@ -1487,11 +1487,11 @@ function renderGrammar(){
   const lv = ["B2","C1"];
   document.getElementById("gLessons").innerHTML = lv.map(L=>`<h2>${L}</h2>` + GR.filter(l=>l.level===L).map(l=>{
     const st = gstate[l.id];
-    return `<div class="lesson" onclick="openLesson('${l.id}')"><span class="no">${l.id.slice(1)}</span><div style="flex:1"><b>${esc(l.title)}</b><div class="small mute">${esc(l.why)}</div></div>
+    return `<div class="lesson" onclick="openGramLesson('${l.id}')"><span class="no">${l.id.slice(1)}</span><div style="flex:1"><b>${esc(l.title)}</b><div class="small mute">${esc(l.why)}</div></div>
       ${st ? `<span class="tag ${st.best === l.items.length ? "mat" : "lrn"}">${st.best}/${l.items.length}</span>` : `<span class="tag new">chưa học</span>`}</div>`;
   }).join("")).join("");
 }
-function openLesson(id){
+function openGramLesson(id){
   const l = GR.find(x=>x.id===id); gq = null;
   document.getElementById("gList").classList.add("hide");
   const b = document.getElementById("gLesson"); b.classList.remove("hide");
@@ -1528,7 +1528,7 @@ function gPick(n){
   if (ok){ gq.score++; sfx.ok(); } else { gq.wrong.push({l,i}); sfx.bad(); document.getElementById("gQuiz").classList.add("shake"); setTimeout(()=>{ const q = document.getElementById("gQuiz"); q && q.classList.remove("shake"); }, 400); }
   const k = gkey(l,i); prog[k] = schedule(prog[k], ok ? 2 : 0, Date.now()); saveProg(); bumpLog("q");
   document.getElementById("gfb").innerHTML = `<div class="feedback ${ok?"ok":"bad"}"><b>${ok?"Đúng":"Chưa đúng"}.</b> ${esc(it[3])}
-    ${gq.mode==="review" ? ` <a href="#" class="lnk" onclick="openLesson('${l.id}');return false">Xem lại lý thuyết</a>` : ""}</div>
+    ${gq.mode==="review" ? ` <a href="#" class="lnk" onclick="openGramLesson('${l.id}');return false">Xem lại lý thuyết</a>` : ""}</div>
     <button class="btn pri" style="margin-top:10px" id="gNextBtn" onclick="gNext()">${gq.k+1 < gq.items.length ? "Câu tiếp (Enter)" : "Xem kết quả"}</button>`;
   document.getElementById("gNextBtn").focus();
 }
