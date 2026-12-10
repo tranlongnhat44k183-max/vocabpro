@@ -125,6 +125,12 @@
   .v-lrn{background:rgba(245,158,11,.22);border-radius:4px;cursor:pointer}
   .v-new{border-bottom:2px dotted #6366f1;cursor:pointer}
   .v-mat{background:rgba(16,185,129,.14);border-radius:4px;cursor:pointer}
+  .lvtag{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;padding:1px 8px;border-radius:999px;vertical-align:middle}
+  .lv-easy{background:#d1fae5;color:#047857}.lv-mid{background:#e0f2fe;color:#0369a1}.lv-hard{background:#fef3c7;color:#b45309}.lv-forget{background:#ffe4e6;color:#be123c}
+  .dark .lv-easy{background:rgba(16,185,129,.18);color:#6ee7b7}.dark .lv-mid{background:rgba(14,165,233,.18);color:#7dd3fc}.dark .lv-hard{background:rgba(245,158,11,.18);color:#fcd34d}.dark .lv-forget{background:rgba(244,63,94,.18);color:#fda4af}
+  .lvbtn{padding:5px 11px;border-radius:999px;border:1px solid #e2e8f0;font-weight:600;color:#475569;background:#fff;transition:all .15s}
+  .lvbtn:hover{border-color:#a5b4fc;color:#4338ca}.lvbtn.on{background:#fef3c7;border-color:#fcd34d;color:#b45309}
+  .dark .lvbtn{background:#0f172a;border-color:#334155;color:#cbd5e1}
   [data-cid]:hover{background:rgba(99,102,241,.18)}
   .bibody{max-width:none}
   .bibody .bi-row{display:grid;gap:6px 28px;margin-bottom:16px}
@@ -283,6 +289,7 @@
       <div><h2 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Flashcards 3D</h2><p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Lật thẻ, nghe giọng thật, rồi chấm mức độ nhớ để lên lịch ôn</p></div>
       <div class="flex flex-wrap items-center gap-2">
         <select id="stDeck" onchange="startStudy(this.value)" class="!w-auto font-medium"></select>
+        <select id="stLevel" onchange="settings.stLevel=this.value;LS.set('settings',settings);startStudy()" class="!w-auto font-medium" title="Lọc theo cấp độ"></select>
         <div class="seg" id="stDirSeg"><button data-v="en2vi">EN→VI</button><button data-v="vi2en">VI→EN</button><button data-v="mix">Trộn</button></div>
       </div>
     </div>
@@ -301,6 +308,7 @@
           <div id="fcBack" class="flashcard-face flashcard-back rounded-3xl bg-gradient-to-br from-indigo-50/90 via-white to-violet-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/60 border border-indigo-200/80 dark:border-indigo-500/30 shadow-soft p-6 sm:p-7 flex flex-col overflow-y-auto"></div>
         </div>
       </div>
+      <div id="lvBar" class="flex flex-wrap items-center justify-center gap-2 text-xs"></div>
       <div id="gradeArea" class="grid grid-cols-4 gap-2.5 sm:gap-3 opacity-40 pointer-events-none transition">
         <button type="button" onclick="grade(0)" class="rate bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 border-rose-200/80 dark:border-rose-500/30 text-rose-700 dark:text-rose-300"><b>Quên</b><span>Phím 1 • <i id="gi0" class="not-italic"></i></span></button>
         <button type="button" onclick="grade(1)" class="rate bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 border-amber-200/80 dark:border-amber-500/30 text-amber-700 dark:text-amber-300"><b>Khó nhớ</b><span>Phím 2 • <i id="gi1" class="not-italic"></i></span></button>
@@ -384,7 +392,7 @@
       <input type="text" id="dSearch" placeholder="Tìm từ, nghĩa tiếng Việt…" oninput="renderDict()" style="flex:2;min-width:200px">
       <select id="dDeck" onchange="renderDict()" style="flex:1;min-width:160px"></select>
       <select id="dStatus" onchange="renderDict()" style="flex:1;min-width:130px">
-        <option value="">Mọi trạng thái</option><option value="new">Chưa học</option><option value="lrn">Đang học</option><option value="mat">Đã thuộc (≥21 ngày)</option>
+        <option value="">Mọi trạng thái</option><option value="new">Chưa học</option><option value="lrn">Đang học</option><option value="mat">Đã thuộc (≥21 ngày)</option><option value="lv:easy">😎 Dễ / đã biết</option><option value="lv:mid">🙂 Trung bình</option><option value="lv:hard">😣 Khó</option><option value="lv:forget">🔁 Hay quên</option>
       </select>
     </div>
     <p class="small mute" id="dCount"></p>
@@ -610,7 +618,40 @@ function deckList(){ return Object.assign({}, window.DECKS, {mine:{name:"My word
 function active(){ return CARDS.filter(c => settings.decks.includes(c.deck)); }
 function today(){ const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function startOfDay(t){ const d = new Date(t); d.setHours(0,0,0,0); return d.getTime(); }
-function status(c){ const p = prog[c.id]; if(!p) return "new"; return p.iv >= 21 ? "mat" : "lrn"; }
+function status(c){ const p = prog[c.id]; if(!p) return "new"; return p.iv >= 21 || p.lv === "easy" ? "mat" : "lrn"; }
+// ---------- cấp độ khó của từng từ (tự động theo lịch sử ôn + đánh dấu tay) ----------
+const DIFF = {easy:["😎","Dễ / đã biết","emerald"], mid:["🙂","Trung bình","sky"], hard:["😣","Khó","amber"], forget:["🔁","Hay quên","rose"]};
+function diffOf(c){
+  const p = prog[c.id]; if (!p) return "new";
+  if (p.lv === "easy" || p.lv === "hard") return p.lv;
+  if (p.lapses >= 3 || (p.lapses >= 2 && p.ef < 2.1)) return "forget";
+  if (p.lapses >= 1 || p.ef < 2.3) return "hard";
+  if (p.iv >= 21) return "easy";
+  return "mid";
+}
+function diffTag(c){ const d = diffOf(c); if (d === "new") return ""; const D = DIFF[d]; return `<span class="lvtag lv-${d}" title="${D[1]}">${D[0]} ${D[1]}</span>`; }
+// Đánh dấu đã biết: tính là đã học (đã thuộc), không đưa vào ôn hằng ngày
+function markKnown(id, quiet){
+  const now = Date.now(), p = prog[id] || {};
+  prog[id] = Object.assign({reps:0, ef:2.5, lapses:0}, p, {lv:"easy", kn: p.kn || (!p.reps ? 1 : 0), reps: Math.max(p.reps || 0, 3), iv: Math.max(p.iv || 0, 60), ef: Math.max(p.ef || 2.5, 2.6), due: now + 90*DAY, t: now});
+  saveProg(); renderSidebar(); if (!quiet) toast("Đã đánh dấu là từ đã biết · không cần ôn", "ok"); refreshTok(id);
+}
+function markHard(id){
+  const now = Date.now(), p = prog[id];
+  prog[id] = p ? Object.assign({}, p, {lv:"hard", t: now}) : {reps:0, ef:2.3, iv:0, lapses:0, due: now, t: now, lv:"hard"};
+  saveProg(); renderSidebar(); toast("Đã đánh dấu là từ khó · sẽ ưu tiên ôn", "ok"); refreshTok(id);
+}
+function clearMark(id){
+  const p = prog[id]; if (!p) return; const now = Date.now();
+  if (p.kn){ delete prog[id]; } else { delete p.lv; p.t = now; if (p.due > now + 30*DAY) p.due = now; }
+  saveProg(); renderSidebar(); toast("Đã bỏ đánh dấu", "ok"); refreshTok(id);
+}
+function refreshTok(id){
+  const c = BYID[id]; if (!c) return; const st = status(c);
+  document.querySelectorAll(`[data-cid="${CSS.escape(id)}"]`).forEach(e=>{ e.classList.remove("v-new","v-lrn","v-mat","cand","lrn","mat"); e.classList.add(st === "new" ? "v-new" : st === "mat" ? "v-mat" : "v-lrn"); });
+  if (typeof popCid !== "undefined" && popCid === id){ const el = document.getElementById("wpop"); if (el && !el.classList.contains("hide")) el.innerHTML = popRender(c); }
+  if (!document.getElementById("t-dict").classList.contains("hide")) renderDict();
+}
 function saveProg(){ LS.set("prog", prog); }
 function bumpLog(kind){ const t = today(); log[t] = log[t] || {n:0, r:0, q:0}; log[t][kind]++; LS.set("log", log); }
 
@@ -637,7 +678,7 @@ function ivLabel(p, g){
   return n.iv < 30 ? n.iv + " ngày" : n.iv < 365 ? (n.iv/30).toFixed(1) + " tháng" : (n.iv/365).toFixed(1) + " năm";
 }
 function newToday(){ const l = log[today()]; return l ? l.n : 0; }
-function dueCards(){ const now = Date.now(); return active().filter(c => prog[c.id] && prog[c.id].due <= now).sort((a,b)=>prog[a.id].due - prog[b.id].due); }
+function dueCards(){ const now = Date.now(); return active().filter(c => prog[c.id] && prog[c.id].due <= now && prog[c.id].lv !== "easy").sort((a,b)=>prog[a.id].due - prog[b.id].due); }
 function newCards(){ const left = Math.max(0, settings.newPerDay - newToday()); return active().filter(c => !prog[c.id]).slice(0, left); }
 
 // ---------- nav ----------
@@ -1094,6 +1135,9 @@ async function startStudy(deck){
   const now = Date.now();
   let due, nw;
   const left = Math.max(0, settings.newPerDay - newToday());
+  const lvSel = settings.stLevel || "", pool0 = (studyDeck ? CARDS.filter(c=>c.deck===studyDeck) : active()).filter(c=>prog[c.id]);
+  const cnt = k => pool0.filter(c=>diffOf(c)===k).length;
+  document.getElementById("stLevel").innerHTML = [["","📅 Thẻ đến hạn (trừ từ đã biết)"],["focus",`😣🔁 Chỉ từ khó + hay quên (${cnt("hard")+cnt("forget")})`],["forget",`🔁 Chỉ hay quên (${cnt("forget")})`],["hard",`😣 Chỉ từ khó (${cnt("hard")})`],["mid",`🙂 Trung bình (${cnt("mid")})`],["easy",`😎 Từ dễ / đã biết (${cnt("easy")})`]].map(([v,t])=>`<option value="${v}" ${v===lvSel?"selected":""}>${t}</option>`).join("");
   if (studyDeck){
     due = CARDS.filter(c=>c.deck===studyDeck && prog[c.id] && prog[c.id].due <= now).sort((a,b)=>prog[a.id].due-prog[b.id].due);
     nw = CARDS.filter(c=>c.deck===studyDeck && !prog[c.id]).slice(0, left);
@@ -1102,6 +1146,10 @@ async function startStudy(deck){
     due = lesson.cs.filter(c=>prog[c.id] && prog[c.id].due <= now); nw = lesson.cs.filter(c=>!prog[c.id]);
     if (!due.length && !nw.length) due = lesson.cs.slice();
   }
+  if (!lesson && lvSel){ // chế độ tập trung: lấy theo cấp độ, kể cả chưa đến hạn; không thêm từ mới
+    const want = lvSel === "focus" ? ["hard","forget"] : [lvSel];
+    due = pool0.filter(c=>want.includes(diffOf(c))).sort((a,b)=>(weakScore(b)-weakScore(a)) || (prog[a.id].due-prog[b.id].due)).slice(0, 60); nw = [];
+  } else due = due.filter(c=>prog[c.id].lv !== "easy");
   queue = due.map(c=>({c, isNew:false})).concat(nw.map(c=>({c, isNew:true})));
   studyLabel = lesson ? (topicList().find(t=>t.id===lesson.tid)||{}).name + " · Bài " + (lesson.i+1) : "";
   sessionDone = 0;
@@ -1110,7 +1158,17 @@ async function startStudy(deck){
   prepAudio(queue.slice(12, 40).map(x=>x.c), 28);
   next();
 }
-function setGrades(on){ const g = document.getElementById("gradeArea"); g.classList.toggle("opacity-40", !on); g.classList.toggle("pointer-events-none", !on); }
+function setGrades(on){ const g = document.getElementById("gradeArea"); g.classList.toggle("opacity-40", !on); g.classList.toggle("pointer-events-none", !on); renderLvBar(); }
+function renderLvBar(){
+  const b = document.getElementById("lvBar"); if (!b) return; if (!cur){ b.innerHTML = ""; return; }
+  const c = cur.c, p = prog[c.id], lv = p && p.lv;
+  b.innerHTML = `${diffTag(c)}<button type="button" class="lvbtn" onclick="lvCur('easy')">😎 Đã biết, bỏ khỏi ôn</button><button type="button" class="lvbtn ${lv==="hard"?"on":""}" onclick="lvCur('hard')">😣 Đánh dấu khó</button>${lv ? `<button type="button" class="lvbtn" onclick="clearMark('${c.id}');renderLvBar()">Bỏ đánh dấu</button>` : ""}`;
+}
+function lvCur(k){
+  if (!cur) return; const c = cur.c;
+  if (k === "easy"){ markKnown(c.id); sessionDone++; next(); }
+  else { markHard(c.id); renderLvBar(); }
+}
 function next(){
   flipped = false; setGrades(false);
   document.getElementById("fcInner").classList.remove("is-flipped");
@@ -1333,15 +1391,16 @@ function renderDict(){
   const dl = deckList(), sel = document.getElementById("dDeck");
   if (!sel.options.length) sel.innerHTML = `<option value="">Mọi bộ từ</option>` + Object.keys(dl).map(k=>`<option value="${k}">${esc(dl[k].name)}</option>`).join("");
   const q = document.getElementById("dSearch").value.trim().toLowerCase(), dk = sel.value, st = document.getElementById("dStatus").value;
-  const list = CARDS.filter(c => (!dk || c.deck===dk) && (!st || status(c)===st) && (!q || (c.w+" "+c.vi+" "+c.en).toLowerCase().includes(q)));
+  const list = CARDS.filter(c => (!dk || c.deck===dk) && (!st || (st.startsWith("lv:") ? diffOf(c)===st.slice(3) : status(c)===st)) && (!q || (c.w+" "+c.vi+" "+c.en).toLowerCase().includes(q)));
   document.getElementById("dCount").textContent = list.length + " mục";
   const lab = {new:"chưa học", lrn:"đang học", mat:"đã thuộc"};
   document.getElementById("dList").innerHTML = list.map(c=>{
     const s = status(c), p = prog[c.id];
-    return `<div class="it" onclick="this.classList.toggle('open')"><b>${esc(c.w)}</b> <span class="pos">${esc(c.pos)}</span> – ${esc(c.vi)}<span class="tag ${s}">${lab[s]}</span>
+    return `<div class="it" onclick="this.classList.toggle('open')"><b>${esc(c.w)}</b> <span class="pos">${esc(c.pos)}</span> – ${esc(c.vi)}<span class="tag ${s}">${lab[s]}</span> ${diffTag(c)}
       <div class="det"><div class="mute">${esc(c.en)}</div>${c.ex?`<div><i>${highlight(c)}</i></div>`:""}${c.col?`<div class="small mute">↳ ${esc(c.col)}</div>`:""}
       <div class="row small" style="margin-top:6px"><button class="btn" onclick="event.stopPropagation();playCard(BYID['${c.id}'])"><i data-lucide="volume-2" class="w-4 h-4"></i>Phát âm</button> <button class="btn yg" onclick="event.stopPropagation();openYG(BYID['${c.id}'].w)"><i data-lucide="youtube" class="w-4 h-4"></i>YouGlish</button> ${audioBadge(c)} <span class="ipa">${esc(ipaFor(c))}</span>
       ${p ? `<span class="mute">Ôn tiếp: ${new Date(p.due).toLocaleDateString("vi-VN")} · khoảng cách ${p.iv} ngày · quên ${p.lapses} lần</span><button class="btn" onclick="event.stopPropagation();resetCard('${c.id}')">Học lại từ đầu</button>` : ""}
+      ${p && p.lv === "easy" ? "" : `<button class="btn" onclick="event.stopPropagation();markKnown('${c.id}')">😎 Đã biết</button>`}${p && p.lv === "hard" ? "" : `<button class="btn" onclick="event.stopPropagation();markHard('${c.id}')">😣 Khó</button>`}${p && p.lv ? `<button class="btn" onclick="event.stopPropagation();clearMark('${c.id}')">Bỏ đánh dấu</button>` : ""}
       ${c.deck==="mine" ? `<button class="btn" style="color:#e11d48" onclick="event.stopPropagation();delWord('${c.id}')">Xóa</button>` : ""}</div></div></div>`;
   }).join("");
 }
@@ -1756,8 +1815,12 @@ function popRender(c){
     <div class="mt-2 font-semibold text-slate-800 dark:text-slate-100">${esc(c.vi)}</div>
     ${c.en ? `<div class="text-sm text-slate-500 mt-1">${esc(c.en)}</div>` : ""}
     ${c.ex ? `<div class="text-sm italic text-slate-600 dark:text-slate-300 mt-2 border-l-2 border-indigo-200 pl-2">${esc(c.ex)}</div>` : ""}
-    <div class="flex gap-2 mt-3"><button type="button" class="btn yg !py-1.5 !px-3 !text-xs" onclick="openYG(BYID['${c.id}'].w)"><i data-lucide="youtube" class="w-3.5 h-3.5"></i>YouGlish</button>
-      ${st === "new" ? `<button type="button" class="btn !py-1.5 !px-3 !text-xs" onclick="learnNow('${c.id}')"><i data-lucide="plus" class="w-3.5 h-3.5"></i>Đưa vào ôn hôm nay</button>` : `<span class="text-xs text-slate-500 self-center">Ôn lại: ${prog[c.id] ? new Date(prog[c.id].due).toLocaleDateString("vi-VN") : ""}</span>`}</div>`;
+    <div class="flex flex-wrap gap-2 mt-3"><button type="button" class="btn yg !py-1.5 !px-3 !text-xs" onclick="openYG(BYID['${c.id}'].w)"><i data-lucide="youtube" class="w-3.5 h-3.5"></i>YouGlish</button>
+      ${prog[c.id] && prog[c.id].lv === "easy" ? `<button type="button" class="btn !py-1.5 !px-3 !text-xs" onclick="clearMark('${c.id}')">↩ Bỏ "đã biết"</button>`
+        : `<button type="button" class="btn !py-1.5 !px-3 !text-xs !bg-emerald-600 !text-white !border-emerald-600" onclick="markKnown('${c.id}')"><i data-lucide="check" class="w-3.5 h-3.5"></i>Đã biết</button>`}
+      ${st === "new" ? `<button type="button" class="btn !py-1.5 !px-3 !text-xs" onclick="learnNow('${c.id}')"><i data-lucide="plus" class="w-3.5 h-3.5"></i>Học từ này</button>`
+        : prog[c.id].lv !== "easy" ? `<button type="button" class="btn !py-1.5 !px-3 !text-xs" onclick="markHard('${c.id}')">😣 Khó</button>` : ""}</div>
+    ${prog[c.id] ? `<div class="text-[11px] text-slate-500 mt-2">${prog[c.id].lv === "easy" ? "Đã biết · không đưa vào ôn hằng ngày" : "Ôn lại: " + new Date(prog[c.id].due).toLocaleDateString("vi-VN")}</div>` : ""}`;
 }
 function popShow(el){
   const c = BYID[el.dataset.cid]; if (!c) return;
