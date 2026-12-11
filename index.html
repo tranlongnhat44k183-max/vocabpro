@@ -332,7 +332,8 @@
       <div><p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-2">Dạng câu hỏi</p>
         <div class="seg" id="qTypeSeg"><button data-v="mix">Trộn</button><button data-v="mcvi">Từ → Nghĩa</button><button data-v="mcen">Nghĩa → Từ</button><button data-v="cloze">Điền vào câu</button><button data-v="type">Gõ từ</button></div></div>
       <div class="fgrid">
-        <label>Nguồn từ<select id="qPool"><option value="learned">Từ đã học (khuyên dùng)</option><option value="all">Tất cả từ trong bộ đã chọn</option><option value="weak">Từ hay quên</option></select></label>
+        <label>Nguồn từ<select id="qPool" onchange="renderQLevel()"><option value="learned">Từ đã học (khuyên dùng)</option><option value="all">Tất cả từ trong bộ đã chọn</option><option value="weak">Từ hay quên</option></select></label>
+        <label>Cấp độ<select id="qLevel" onchange="settings.qLevel=this.value;LS.set('settings',settings)" title="Lọc theo lần chấm gần nhất, giống phần Thẻ"></select></label>
         <label>Số câu<select id="qN"><option>10</option><option>20</option><option>30</option></select></label>
       </div>
       <p class="text-xs text-slate-500 dark:text-slate-400">Câu sai được đưa lại vào lịch ôn Flashcards hôm nay. Phím tắt: <kbd>1</kbd>–<kbd>4</kbd> chọn, <kbd>Enter</kbd> câu tiếp.</p>
@@ -697,7 +698,7 @@ function go(t, opt){
   if (t==="home") renderHome();
   if (t==="topics") renderTopics();
   if (t==="study") startStudy(opt);
-  if (t==="quiz"){ document.getElementById("quizSetup").classList.remove("hide"); document.getElementById("quizBox").classList.add("hide"); renderSfxBtn(); }
+  if (t==="quiz"){ document.getElementById("quizSetup").classList.remove("hide"); document.getElementById("quizBox").classList.add("hide"); renderSfxBtn(); renderQLevel(); }
   if (t==="dict") renderDict();
   if (t==="settings"){ renderSettings(); syncUI(); if (typeof renderAccountBox==="function") renderAccountBox(); }
   if (t==="rank" && typeof renderRank==="function") renderRank();
@@ -1261,6 +1262,16 @@ document.addEventListener("keydown", e=>{
 // ---------- quiz ----------
 let quiz = null, quizType = settings.qType || "mix";
 segInit("qTypeSeg", quizType, v=>{ quizType = v; settings.qType = v; LS.set("settings", settings); });
+// lọc cấp độ cho quiz: cùng bộ nhãn với nút chấm / bộ lọc ở phần Thẻ
+function qLevelWant(v){ return !v ? null : v === "focus" ? ["forget","hard"] : [v]; }
+function renderQLevel(){
+  const el = document.getElementById("qLevel"); if (!el) return;
+  const pool = document.getElementById("qPool").value, sel = settings.qLevel || "";
+  let base = active().filter(c=>prog[c.id]);
+  if (pool === "weak") base = base.filter(c=>prog[c.id].lapses > 0 || prog[c.id].ef < 2.3);
+  const cnt = k => base.filter(c=>diffOf(c)===k).length;
+  el.innerHTML = [["","Tất cả cấp độ"],["focus",`Quên + Khó nhớ (${cnt("forget")+cnt("hard")})`],["forget",`Quên (${cnt("forget")})`],["hard",`Khó nhớ (${cnt("hard")})`],["mid",`Nhớ (${cnt("mid")})`],["easy",`Dễ (${cnt("easy")})`]].map(([v,t])=>`<option value="${v}" ${v===sel?"selected":""}>${t}</option>`).join("");
+}
 function startQuiz(retry){
   const pool = document.getElementById("qPool").value, n = +document.getElementById("qN").value;
   let cards;
@@ -1269,9 +1280,11 @@ function startQuiz(retry){
     cards = active();
     if (pool === "learned") cards = cards.filter(c=>prog[c.id]);
     if (pool === "weak") cards = cards.filter(c=>prog[c.id] && (prog[c.id].lapses > 0 || prog[c.id].ef < 2.3));
+    const want = qLevelWant(document.getElementById("qLevel").value);
+    if (want) cards = cards.filter(c=>want.includes(diffOf(c)));
   }
   if (cards.length < 4){
-    toast(pool === "learned" ? "Cần học ít nhất 4 thẻ trước, hoặc chọn nguồn 'Tất cả'." : "Chưa đủ từ trong nhóm này (cần ≥ 4).", "bad");
+    toast(document.getElementById("qLevel").value ? "Cấp độ này chưa đủ từ (cần ≥ 4). Chọn cấp độ khác hoặc 'Tất cả cấp độ'." : pool === "learned" ? "Cần học ít nhất 4 thẻ trước, hoặc chọn nguồn 'Tất cả'." : "Chưa đủ từ trong nhóm này (cần ≥ 4).", "bad");
     return;
   }
   const qs = shuffle(cards.slice()).slice(0, retry ? cards.length : n).map(c=>{
