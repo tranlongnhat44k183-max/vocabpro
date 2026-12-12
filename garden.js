@@ -382,7 +382,7 @@ function renderGarden(quick){
   .gd-cloud{width:90px;height:28px;border-radius:999px;background:#fff;opacity:.85;animation:cloud 30s linear infinite}.gd-cloud:before,.gd-cloud:after{content:"";position:absolute;background:#fff;border-radius:999px}
   .gd-cloud:before{width:40px;height:40px;left:14px;top:-18px}.gd-cloud:after{width:30px;height:30px;left:44px;top:-12px}
   @keyframes cloud{from{translate:-40px 0}to{translate:120px 0}}
-  .gd-badge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#f43f5e;color:#fff;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;animation:gdPulse 1.6s infinite}`;
+  .gd-badge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#f43f5e;color:#fff;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;animation:gdPulse 1.6s 4}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 })();
 

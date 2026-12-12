@@ -717,8 +717,13 @@ function segInit(id, val, cb){
 
 // ---------- UI helpers: icons, theme, toast, sound, YouGlish ----------
 let _icT = null;
-function icons(){ if (window.lucide) try{ lucide.createIcons(); }catch(e){} }
-new MutationObserver(()=>{ clearTimeout(_icT); _icT = setTimeout(icons, 0); }).observe(document.body, {childList:true, subtree:true});
+// Chỉ chạy khi còn thẻ <i data-lucide> chưa đổi thành SVG. SVG do lucide tạo vẫn mang data-lucide,
+// nếu gọi createIcons vô điều kiện thì mỗi lần thay icon lại kích hoạt observer → vòng lặp vô hạn (máy nóng).
+function icons(){ if (window.lucide && document.querySelector("i[data-lucide]")) try{ lucide.createIcons(); }catch(e){} }
+new MutationObserver(ms=>{
+  if (!ms.some(m => Array.from(m.addedNodes).some(n => n.nodeType === 1 && (n.matches("i[data-lucide]") || n.querySelector("i[data-lucide]"))))) return;
+  clearTimeout(_icT); _icT = setTimeout(icons, 0);
+}).observe(document.body, {childList:true, subtree:true});
 function toggleTheme(){
   const dark = !document.documentElement.classList.contains("dark");
   document.documentElement.classList.toggle("dark", dark);
