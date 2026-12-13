@@ -664,7 +664,7 @@ function toast(msg, type){
 let AC = null, BUS = null;
 function acInit(){
   AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-  if (AC.state === "suspended") AC.resume();
+  if (AC.state !== "running") AC.resume().catch(()=>{});
   if (!BUS){
     const comp = AC.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4;
     const master = AC.createGain(); master.gain.value = 0.9;
@@ -916,32 +916,54 @@ async function resolveAudio(terms){
     LS.set("audioCache", audioCache);
   }
 }
-const BUF = new Map(); let PRON_GAIN = null, curSrc = null;
+const BUF = new Map(); let PRON_GAIN = null, curSrc = null, curEl = null;
+// iPhone/iPad: Web Audio bị tắt tiếng khi gạt nút im lặng và hay rơi vào trạng thái "interrupted" (sau giọng máy, khoá màn hình,
+// cuộc gọi...) → lần nghe thứ 2 im re. Trên iOS phát bản thu bằng thẻ <audio> (không phụ thuộc nút im lặng / trạng thái AudioContext).
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+try{ if (navigator.audioSession) navigator.audioSession.type = "playback"; }catch(e){}
 function loadBuf(url){
   if (BUF.has(url)) return BUF.get(url);
   const p = (async () => {
     acInit();
-    let ab = null, cache = null;
-    try{ cache = await caches.open("vp-audio"); const hit = await cache.match(url); if (hit) ab = await hit.arrayBuffer(); }catch(e){}
+    let ab = null, cache = null, type = "audio/mpeg";
+    try{ cache = await caches.open("vp-audio"); const hit = await cache.match(url); if (hit){ ab = await hit.arrayBuffer(); type = hit.headers.get("Content-Type") || type; } }catch(e){}
     if (!ab){
       let r = await fetch(url).catch(() => null);
       if ((!r || !r.ok) && origUrl(url)) r = await fetch(origUrl(url)).catch(() => null);
       if (!r || !r.ok) throw new Error("audio");
+      type = r.headers.get("Content-Type") || type;
       ab = await r.arrayBuffer();
-      try{ if (cache) cache.put(url, new Response(ab.slice(0), {headers: {"Content-Type": "audio/mpeg"}})); }catch(e){}
+      if (!ab.byteLength) throw new Error("audio");
+      try{ if (cache) cache.put(url, new Response(ab.slice(0), {headers: {"Content-Type": type}})); }catch(e){}
     }
-    const buf = await new Promise((res, rej) => AC.decodeAudioData(ab, res, rej));
-    p.buf = buf; return buf;
+    p.blob = URL.createObjectURL(new Blob([ab.slice(0)], {type}));
+    try{ p.buf = await new Promise((res, rej) => AC.decodeAudioData(ab, res, rej)); }catch(e){ p.buf = null; }
+    p.ready = true; return true;
   })();
   p.catch(() => BUF.delete(url));
   BUF.set(url, p); return p;
 }
-function playBuf(buf){
-  acInit(); if (AC.state === "suspended") AC.resume();
-  if (!PRON_GAIN){ PRON_GAIN = AC.createGain(); PRON_GAIN.gain.value = 1; PRON_GAIN.connect(AC.destination); }
-  try{ if (curSrc) curSrc.stop(); }catch(e){}
+function stopPron(){
+  try{ if (curSrc) curSrc.stop(); }catch(e){} curSrc = null;
+  try{ if (curEl){ curEl.pause(); curEl.removeAttribute("src"); } }catch(e){} curEl = null;
+}
+// Phát bằng thẻ <audio>; src là blob đã tải, hoặc link thẳng (không cần CORS). Lỗi → onFail (giọng máy).
+function playEl(srcs, onFail){
+  srcs = srcs.filter(Boolean);
+  const a = new Audio(); a.preload = "auto"; curEl = a; let i = 0;
+  const next = () => { if (curEl !== a) return; if (i >= srcs.length){ if (onFail) onFail(); return; } a.src = srcs[i++]; a.play().catch(err => { if (err && err.name === "NotAllowedError"){ if (onFail) onFail(); } else next(); }); };
+  a.onerror = next; next();
+}
+function playBuf(p, url, word){
+  stopPron();
   if (window.speechSynthesis) speechSynthesis.cancel();
-  const s = AC.createBufferSource(); s.buffer = buf; s.connect(PRON_GAIN); s.start(); curSrc = s;
+  acInit();
+  if (!IOS && p.buf && AC.state === "running"){
+    if (!PRON_GAIN){ PRON_GAIN = AC.createGain(); PRON_GAIN.gain.value = 1; PRON_GAIN.connect(AC.destination); }
+    const s = AC.createBufferSource(); s.buffer = p.buf; s.connect(PRON_GAIN); s.start(); curSrc = s; return;
+  }
+  if (AC.state !== "running") AC.resume().catch(()=>{});
+  playEl([p.blob, url, origUrl(url)], word ? () => speak(word) : null);
 }
 let prepQ = [], prepN = 0;
 function pumpPrep(){ while (prepN < 4 && prepQ.length){ const u = prepQ.shift(); if (BUF.has(u)) continue; prepN++; loadBuf(u).catch(()=>{}).finally(() => { prepN--; pumpPrep(); }); } }
@@ -957,9 +979,15 @@ function playCard(c){
   const url = audioFor(c);
   if (url){
     const p = loadBuf(url);
-    if (p.buf){ playBuf(p.buf); return "real"; }
-    let late = false; const t = setTimeout(() => { late = true; speak(c.w); }, 650);
-    p.then(b => { if (!late){ clearTimeout(t); playBuf(b); } }).catch(() => { if (!late){ clearTimeout(t); speak(c.w); } });
+    if (p.ready){ playBuf(p, url, c.w); return "real"; }
+    if (IOS){
+      // iOS chỉ cho phát âm thanh ngay trong lần chạm → phát luôn bằng link thẳng, không đợi tải xong.
+      stopPron(); if (window.speechSynthesis) speechSynthesis.cancel();
+      playEl([url, origUrl(url)], () => speak(c.w));
+      return "loading";
+    }
+    let late = false; const t = setTimeout(() => { late = true; speak(c.w); }, 1200);
+    p.then(() => { if (!late){ clearTimeout(t); playBuf(p, url, c.w); } }).catch(() => { if (!late){ clearTimeout(t); playEl([url, origUrl(url)], () => speak(c.w)); } });
     return "loading";
   }
   speak(c.w);
@@ -976,7 +1004,7 @@ function bestVoice(){
 }
 function speak(text){
   if (!window.speechSynthesis) return;
-  try{ if (curSrc) curSrc.stop(); }catch(e){}
+  stopPron();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(base(text).replace(/…/g, ""));
   const v = bestVoice(); if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
@@ -984,7 +1012,7 @@ function speak(text){
 }
 // Lần chạm đầu tiên: mở khóa âm thanh (iPhone) và "làm nóng" giọng máy để lần đọc đầu không bị trễ
 document.addEventListener("pointerdown", function warm(){
-  try{ acInit(); if (AC.state === "suspended") AC.resume(); }catch(e){}
+  try{ acInit(); if (AC.state !== "running") AC.resume(); }catch(e){}
   try{ if (window.speechSynthesis){ const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } }catch(e){}
   document.removeEventListener("pointerdown", warm);
 }, {once: true});
