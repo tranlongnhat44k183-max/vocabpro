@@ -65,6 +65,24 @@
   .bibody[data-mode=hide] .bi-vi{display:none}
   .bibody[data-mode=hide] .bi-row.show .bi-vi{display:block;border-left:3px solid #e0e7ff;padding-left:12px}
   .bibody[data-mode=hide] .bi-en{cursor:pointer}
+  .iq-let{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:#eef2ff;color:#4338ca;font-size:12px;margin-right:8px;vertical-align:2px}
+  .dark .iq-let{background:#312e81;color:#c7d2fe}
+  .iq-ins{margin:18px 0 8px;font-size:14.5px;line-height:1.6}
+  .iq-list{border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:14.5px;line-height:1.7}
+  .dark .iq-list{border-color:#334155}
+  .iq-list .iq-lt{font-weight:700;text-align:center;margin-bottom:4px}
+  .iq-list b{display:inline-block;min-width:34px;color:#4338ca}
+  .dark .iq-list b{color:#a5b4fc}
+  .iq-q{display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 10px;padding:10px 12px;border-radius:12px;border:1px solid transparent;font-size:15px;line-height:1.6}
+  .iq-q.ok{border-color:#a7f3d0;background:#ecfdf5}.iq-q.bad{border-color:#fecaca;background:#fef2f2}
+  .dark .iq-q.ok{background:#052e1f;border-color:#065f46}.dark .iq-q.bad{background:#3b0a0a;border-color:#7f1d1d}
+  .iq-n{flex:none;width:26px;height:26px;border-radius:50%;background:#4f46e5;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+  .iq-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .iq-opts button{font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;border:1px solid #cbd5e1;background:transparent}
+  .dark .iq-opts button{border-color:#475569}
+  .iq-opts button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+  .iq-opts button.ans{box-shadow:0 0 0 2px #10b981}
+  .iq-fb{font-size:13.5px;color:#475569;margin-top:4px}.dark .iq-fb{color:#94a3b8}
   .article .mt-vi{color:#475569;font-size:15.5px;line-height:1.75;border-left:3px solid #e0e7ff;padding-left:12px;margin-top:-6px}
   .dark .article .mt-vi{color:#94a3b8;border-color:#312e81}
   #wpop{position:fixed;z-index:70;background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 18px 40px -12px rgba(15,23,42,.35);padding:14px 16px}
@@ -287,7 +305,7 @@
   <div id="rHome">
     <div class="box">
       <h2>Bài đọc song ngữ</h2>
-      <p class="small mute">Dạng IELTS Reading, TOEIC Part 7, tin kinh tế và bài nói. Từ trong kho được tô màu theo trạng thái học; rê chuột để xem nghĩa, bấm để nghe.</p>
+      <p class="small mute">Gồm bộ IELTS Academic Reading 7 đề (có câu hỏi & chấm điểm), TOEIC Part 7, tin kinh tế và bài nói. Từ trong kho được tô màu theo trạng thái học; rê chuột để xem nghĩa, bấm để nghe.</p>
       <div id="biLib" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3 mt-3"></div>
     </div>
     <div class="box">
@@ -502,6 +520,7 @@
 <script src="words.js"></script>
 <script src="words2.js"></script>
 <script src="readings.js"></script>
+<script src="ielts.js"></script>
 <script src="topics.js"></script>
 <script src="words3.js"></script>
 <script src="grammar.js"></script>
@@ -1690,14 +1709,26 @@ function tokHtml(text, idx){
     return `<span class="w v-${st}" data-cid="${esc(c.id)}">${tok}</span>`;
   });
 }
+function readCard(r, seen){
+  const ic = t => /IELTS/.test(t) ? "graduation-cap" : /TOEIC/.test(t) ? "briefcase" : /news/i.test(t) ? "newspaper" : "mic";
+  const sc = r.q ? LS.get("ieltsScore", {})[r.id] : null, nq = r.q ? r.q.reduce((s,g)=>s+g.items.length,0) : 0;
+  return `<button type="button" onclick="openReading('${r.id}')" class="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-300 hover:shadow-soft p-4 transition">
+    <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-300"><i data-lucide="${ic(r.type)}" class="w-3.5 h-3.5"></i>${esc(r.label || r.type)} · ${esc(r.level)}${seen[r.id] ? ' <span class="ml-auto text-emerald-600 normal-case">✓ đã đọc</span>' : ""}</div>
+    <div class="mt-1.5 font-bold text-slate-800 dark:text-slate-100 leading-snug">${esc(r.title)}</div>
+    <div class="text-xs text-slate-500 mt-1">${r.topic ? esc(r.topic) + " · " : ""}${r.paras.reduce((s,p)=>s+p[0].split(/\s+/).length,0)} từ · ${r.paras.length} đoạn${nq ? ` · ${nq} câu hỏi` : ""}${sc ? ` · <b class="text-emerald-600">${sc.s}/${sc.n} đúng</b>` : ""}</div></button>`;
+}
 function renderReadingLib(){
   const el = document.getElementById("biLib"); if (!el) return;
-  const R = window.READINGS || [], seen = LS.get("readSeen", {});
-  const ic = t => /IELTS/.test(t) ? "graduation-cap" : /TOEIC/.test(t) ? "briefcase" : /news/i.test(t) ? "newspaper" : "mic";
-  el.innerHTML = R.map(r=>`<button type="button" onclick="openReading('${r.id}')" class="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-300 hover:shadow-soft p-4 transition">
-    <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-300"><i data-lucide="${ic(r.type)}" class="w-3.5 h-3.5"></i>${esc(r.type)} · ${esc(r.level)}${seen[r.id] ? ' <span class="ml-auto text-emerald-600 normal-case">✓ đã đọc</span>' : ""}</div>
-    <div class="mt-1.5 font-bold text-slate-800 dark:text-slate-100 leading-snug">${esc(r.title)}</div>
-    <div class="text-xs text-slate-500 mt-1">${r.paras.reduce((s,p)=>s+p[0].split(/\s+/).length,0)} từ · ${r.paras.length} đoạn</div></button>`).join("");
+  const R = window.READINGS || [], seen = LS.get("readSeen", {}), scores = LS.get("ieltsScore", {});
+  const ie = R.filter(r=>r.test), other = R.filter(r=>!r.test);
+  const tests = [...new Set(ie.map(r=>r.test))].sort((a,b)=>a-b), f = settings.ieltsTest || 0;
+  const chip = (v, t)=>`<button type="button" onclick="settings.ieltsTest=${v};LS.set('settings',settings);renderReadingLib();icons()" class="px-3 py-1 rounded-full text-xs font-semibold border ${f===v ? "bg-indigo-600 text-white border-indigo-600" : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-300"}">${t}</button>`;
+  const testSum = t=>{ const ps = ie.filter(r=>r.test===t), done = ps.filter(r=>scores[r.id]);
+    return done.length ? ` <span class="ml-2 text-xs font-semibold text-emerald-600">${done.reduce((s,r)=>s+scores[r.id].s,0)}/${done.reduce((s,r)=>s+scores[r.id].n,0)} đúng · ${done.length}/${ps.length} passage</span>` : ""; };
+  el.innerHTML = (ie.length ? `<div class="col-span-full flex flex-wrap items-center gap-2 mt-1"><span class="text-sm font-bold text-slate-800 dark:text-slate-100 mr-1"><i data-lucide="graduation-cap" class="w-4 h-4 inline -mt-0.5"></i> IELTS Academic Reading</span>${chip(0, "Tất cả đề")}${tests.map(t=>chip(t, "Đề " + t)).join("")}</div>` +
+      tests.filter(t=>!f || t===f).map(t=>`<div class="col-span-full text-xs font-bold uppercase tracking-wide text-slate-500 mt-2">Đề ${t}${testSum(t)}</div>` + ie.filter(r=>r.test===t).sort((a,b)=>a.passage-b.passage).map(r=>readCard(r, seen)).join("")).join("") +
+      `<div class="col-span-full text-sm font-bold text-slate-800 dark:text-slate-100 mt-4">Bài đọc khác</div>` : "") +
+    other.map(r=>readCard(r, seen)).join("");
 }
 function biModeSel(){ return `<select id="biMode" onchange="setBiMode(this.value)" class="!w-auto !py-1.5 text-sm">
   <option value="side">Song song Anh | Việt</option><option value="stack">Anh trên, Việt dưới</option><option value="hide">Ẩn tiếng Việt (bấm đoạn để xem)</option></select>`; }
@@ -1713,24 +1744,83 @@ function openReading(id){
   const ids = new Set();
   const body = r.paras.map(([en, vi], i)=>{
     const h = tokHtml(en, idx); (h.match(/data-cid="([^"]+)"/g)||[]).forEach(m=>ids.add(m.slice(10,-1)));
-    return `<div class="bi-row"><p class="bi-en" onclick="biToggle(this)">${h}</p><p class="bi-vi">${esc(vi).replace(/\n/g,"<br>")}</p></div>`;
+    const L = r.q ? `<b class="iq-let">${String.fromCharCode(65+i)}</b>` : "";
+    return `<div class="bi-row"><p class="bi-en" onclick="biToggle(this)">${L}${h}</p><p class="bi-vi">${L}${esc(vi).replace(/\n/g,"<br>")}</p></div>`;
   }).join("");
   const hits = [...ids].map(i=>BYID[i]).filter(Boolean);
   const lrn = hits.filter(c=>status(c)==="lrn").length, nw = hits.filter(c=>status(c)==="new").length;
   v.innerHTML = `<div class="box"><div class="row"><button class="btn" onclick="renderRead()">← Thư viện</button>${biModeSel()}
       <button class="btn pri" style="margin-left:auto" onclick="quizFromReading('${r.id}')" ${hits.length < 4 ? "disabled" : ""}>Ôn ${hits.length} từ trong bài</button></div>
-    <div class="mt-4 text-[11px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">${esc(r.type)} · ${esc(r.level)}</div>
+    <div class="mt-4 text-[11px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">${r.label ? esc(r.type) + " · " + esc(r.label) : esc(r.type)} · ${esc(r.level)}</div>
     <h2 style="margin-top:4px">${esc(r.title)}</h2>
     <p class="small mute">${hits.length} từ trong kho của bạn xuất hiện trong bài: ${lrn} đang học, ${nw} chưa học.</p>
     ${biLegend()}
     <div id="biBody" class="bibody article mt-4" data-mode="${settings.biMode || "side"}">${body}</div></div>
+    ${r.q ? `<div class="box" id="iqBox">${iqRender(r, idx)}</div>` : ""}
     <div class="box"><h3 style="margin-top:0">Từ vựng trong bài</h3><div class="flex flex-wrap gap-1.5">${hits.sort((a,b)=>a.w.localeCompare(b.w)).map(c=>`<span class="w tag ${status(c)}" data-cid="${esc(c.id)}">${esc(c.w)}</span>`).join("")}</div>
     <p class="small mute mt-3">Bài viết mới theo dạng đề, không phải trích đề thi thật. Muốn đọc bài báo thật: dán vào ô bên dưới thư viện, rồi bấm "Dịch song ngữ".</p></div>`;
   document.getElementById("biMode").value = settings.biMode || "side";
   const seen = LS.get("readSeen", {}); seen[r.id] = today(); LS.set("readSeen", seen);
-  window.scrollTo(0,0);
+  if (r.q) iqTimer(); window.scrollTo(0,0);
 }
 function biToggle(p){ const b = document.getElementById("biBody"); if (b && b.dataset.mode === "hide") p.parentElement.classList.toggle("show"); }
+// ----- câu hỏi kiểu IELTS (matching headings, T/F/NG, Y/N/NG) -----
+const ROMAN = ["i","ii","iii","iv","v","vi","vii","viii","ix","x","xi","xii"];
+let IQ = null, iqT = null;
+function iqRender(r, idx){
+  IQ = {id: r.id, ans: {}, done: false, t0: Date.now()};
+  let n = 0; const total = r.q.reduce((s,g)=>s+g.items.length,0);
+  const groups = r.q.map((g, gi)=>{
+    const from = n + 1, to = n + g.items.length;
+    let head = "", items = "";
+    if (g.type === "headings"){
+      head = `<p class="iq-ins"><b>Questions ${from}–${to}</b><br>The reading passage has ${r.paras.length} paragraphs, <b>A–${String.fromCharCode(64+r.paras.length)}</b>. Choose the correct heading for each paragraph from the list of headings below.</p>
+        <div class="iq-list"><div class="iq-lt">List of Headings</div>${g.opts.map((o, k)=>`<div><b>${ROMAN[k]}</b> ${tokHtml(o, idx)}</div>`).join("")}</div>`;
+      items = g.items.map((it, k)=>{ const qn = ++n;
+        return `<div class="iq-q" id="iq-${gi}-${k}"><span class="iq-n">${qn}</span><span>Paragraph <b>${String.fromCharCode(65+it.p)}</b></span>
+          <select onchange="IQ.ans['${gi}-${k}']=this.value===''?undefined:+this.value" class="!w-auto !py-1 text-sm ml-2"><option value="">—</option>${g.opts.map((o, j)=>`<option value="${j}">${ROMAN[j]}</option>`).join("")}</select><span class="iq-fb"></span></div>`; }).join("");
+    } else {
+      const ch = g.type === "ynng" ? ["YES","NO","NOT GIVEN"] : ["TRUE","FALSE","NOT GIVEN"];
+      head = `<p class="iq-ins"><b>Questions ${from}–${to}</b><br>${g.type === "ynng" ? "Do the following statements agree with the views of the writer in the reading passage?" : "Do the following statements agree with the information given in the reading passage?"}<br>
+        <span class="small mute">${ch[0]} – ${g.type === "ynng" ? "nếu khớp quan điểm tác giả" : "nếu khớp thông tin trong bài"} · ${ch[1]} – ${g.type === "ynng" ? "nếu trái quan điểm tác giả" : "nếu trái với thông tin"} · NOT GIVEN – nếu bài không nói tới</span></p>`;
+      items = g.items.map((it, k)=>{ const qn = ++n;
+        return `<div class="iq-q" id="iq-${gi}-${k}"><span class="iq-n">${qn}</span><div class="flex-1 min-w-0"><div>${tokHtml(it.s, idx)}</div>
+          <div class="iq-opts">${ch.map(c=>`<button type="button" data-v="${c}" onclick="iqPick(this,'${gi}-${k}')">${c}</button>`).join("")}</div><div class="iq-fb"></div></div></div>`; }).join("");
+    }
+    return head + items;
+  }).join("");
+  return `<div class="row"><h3 style="margin:0">Câu hỏi (${total})</h3><span class="small mute ml-auto">⏱ <b id="iqClock">00:00</b> · gợi ý 20 phút/passage</span></div>
+    <p class="small mute">Mẹo làm như thi thật: chọn "Ẩn tiếng Việt" ở trên, làm xong mới bấm Nộp bài rồi đối chiếu bản dịch.</p>
+    <div class="mt-3">${groups}</div>
+    <div class="row mt-4"><button class="btn pri" id="iqSubmit" onclick="iqSubmit()">Nộp bài & chấm điểm</button><span id="iqScore" class="font-bold"></span>
+      <button class="btn" style="margin-left:auto" onclick="openReading('${r.id}')">Làm lại</button></div>`;
+}
+function iqPick(b, key){ if (IQ.done) return; IQ.ans[key] = b.dataset.v; b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x === b)); }
+function iqTimer(){ clearInterval(iqT); iqT = setInterval(()=>{ const c = document.getElementById("iqClock"); if (!c || !IQ || IQ.done){ clearInterval(iqT); return; }
+  const s = Math.floor((Date.now() - IQ.t0) / 1000); c.textContent = String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0"); c.style.color = s > 1200 ? "#dc2626" : ""; }, 1000); }
+function iqSubmit(){
+  const r = (window.READINGS||[]).find(x=>x.id===IQ.id); if (!r || IQ.done) return;
+  let ok = 0, n = 0;
+  r.q.forEach((g, gi)=>g.items.forEach((it, k)=>{
+    n++; const key = gi + "-" + k, el = document.getElementById("iq-" + key), v = IQ.ans[key], right = v === it.a;
+    if (right) ok++;
+    el.classList.add(right ? "ok" : "bad");
+    const fb = el.querySelector(".iq-fb");
+    if (g.type === "headings") fb.innerHTML = right ? " ✓" : ` ✗ Đáp án: <b>${ROMAN[it.a]}</b> – ${esc(g.opts[it.a])}`;
+    else { el.querySelectorAll(".iq-opts button").forEach(x=>x.classList.toggle("ans", x.dataset.v === it.a));
+      fb.innerHTML = `${right ? "✓ Đúng" : v ? "✗ Sai" : "✗ Chưa trả lời"} · Đáp án <b>${it.a}</b>${it.why ? " – " + esc(it.why) : ""}`; }
+    el.querySelectorAll("select,button").forEach(x=>x.disabled = true);
+  }));
+  IQ.done = true;
+  const sc = LS.get("ieltsScore", {}), first = !sc[r.id];
+  if (!sc[r.id] || ok >= sc[r.id].s) sc[r.id] = {s: ok, n, d: today()};
+  LS.set("ieltsScore", sc);
+  const mins = Math.round((Date.now() - IQ.t0) / 60000);
+  document.getElementById("iqScore").textContent = `${ok}/${n} đúng · ${mins} phút`;
+  document.getElementById("iqSubmit").disabled = true;
+  if (ok === n && typeof celebrate === "function") celebrate();
+  if (first && ok && typeof addXP === "function") addXP(ok * 2, "IELTS " + r.label);
+}
 function quizFromReading(id){
   const r = (window.READINGS||[]).find(x=>x.id===id); if (!r) return;
   const sents = r.paras.flatMap(p=>p[0].replace(/\n/g," ").split(/(?<=[.!?])\s+(?=[A-Z])/));
