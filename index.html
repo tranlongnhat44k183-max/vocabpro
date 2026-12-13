@@ -184,7 +184,7 @@
             <svg class="w-24 h-24" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="8"></circle><circle id="heroRing" class="progress-ring-circle" cx="50" cy="50" r="42" fill="none" stroke="#34D399" stroke-width="8" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89"></circle></svg>
             <div class="absolute inset-0 flex flex-col items-center justify-center"><span id="heroPct" class="text-xl font-extrabold leading-none">0%</span><span id="heroFrac" class="text-[11px] text-indigo-100 mt-1 font-medium">0/0</span></div>
           </div>
-          <div class="md:text-center"><p class="text-xs font-bold uppercase tracking-wider text-indigo-100">Mục tiêu ngày</p><p class="text-xs text-indigo-200 mt-0.5">Ôn hết thẻ + từ mới</p></div>
+          <div class="md:text-center"><p class="text-xs font-bold uppercase tracking-wider text-indigo-100">Mục tiêu ngày</p><p class="text-xs text-indigo-200 mt-0.5">Chốt từ đầu ngày: thẻ đến hạn + từ mới + ngữ pháp</p></div>
         </div>
       </div>
     </div>
@@ -630,6 +630,38 @@ function newToday(){ const l = log[today()]; return l ? l.n : 0; }
 function dueCards(){ const now = Date.now(); return active().filter(c => prog[c.id] && prog[c.id].due <= now && prog[c.id].lv !== "easy").sort((a,b)=>prog[a.id].due - prog[b.id].due); }
 function newCards(){ const left = Math.max(0, settings.newPerDay - newToday()); return active().filter(c => !prog[c.id]).slice(0, left); }
 
+// ---------- mục tiêu ngày: chốt 1 lần đầu ngày, đếm thẻ hoàn thành (không đếm lượt) ----------
+// plan = {d, rev:[id thẻ ôn], gram:[key ngữ pháp], newN: số từ mới mục tiêu, newIds:[id từ mới học sau khi chốt]}
+let dayPlan = null;
+function planEnd(){ return startOfDay(Date.now()) + DAY; }
+function ensurePlan(){
+  const d = today();
+  if (dayPlan && dayPlan.d === d) return dayPlan;
+  dayPlan = LS.get("plan", null);
+  if (dayPlan && dayPlan.d === d) return dayPlan;
+  const sod = startOfDay(Date.now()), eod = sod + DAY, rev = [], gram = [];
+  // thẻ đến hạn trong cả ngày + thẻ đã chạm vào hôm nay (khi chốt giữa ngày, vd. ngày cập nhật app)
+  for (const c of active()){ const p = prog[c.id]; if (!p || p.kn || p.lv === "easy") continue; if (p.due < eod || (p.t || 0) >= sod) rev.push(c.id); }
+  for (const [k, p] of Object.entries(prog)) if (k.startsWith("gram::") && p && (p.due < eod || (p.t || 0) >= sod)) gram.push(k);
+  dayPlan = {d, rev, gram, newN: newCards().length, newIds: []};
+  LS.set("plan", dayPlan); return dayPlan;
+}
+// dữ liệu đồng bộ từ máy khác: thêm thẻ đến hạn hôm nay mà bản chốt chưa có (không bỏ thẻ nào ra)
+function planAddSynced(){
+  const pl = ensurePlan(), sod = startOfDay(Date.now()), eod = sod + DAY, rs = new Set(pl.rev), gs = new Set(pl.gram), ns = new Set(pl.newIds);
+  for (const c of active()){ const p = prog[c.id]; if (!p || p.kn || p.lv === "easy" || rs.has(c.id) || ns.has(c.id)) continue; if (p.due < eod || (p.t || 0) >= sod){ pl.rev.push(c.id); rs.add(c.id); } }
+  for (const [k, p] of Object.entries(prog)) if (k.startsWith("gram::") && p && !gs.has(k) && (p.due < eod || (p.t || 0) >= sod)) pl.gram.push(k);
+  LS.set("plan", pl);
+}
+function planNoteNew(id){ const pl = ensurePlan(); if (!pl.newIds.includes(id)){ pl.newIds.push(id); LS.set("plan", pl); } }
+function planDone(k, eod){ const p = prog[k]; return !!p && (p.kn || p.lv === "easy" || p.due >= eod); }
+function planProgress(){
+  const pl = ensurePlan(), eod = planEnd();
+  const r = pl.rev.filter(id => planDone(id, eod)).length, g = pl.gram.filter(k => planDone(k, eod)).length;
+  const n = Math.min(pl.newN, pl.newIds.filter(id => planDone(id, eod)).length);
+  return {done: r + g + n, goal: pl.rev.length + pl.gram.length + pl.newN};
+}
+
 // ---------- nav ----------
 const NAV_ON = "nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 transition-all";
 const NAV_OFF = "nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white transition-all";
@@ -797,8 +829,7 @@ function closeYG(){
 document.addEventListener("keydown", e=>{ if (e.key === "Escape" && !document.getElementById("ygModal").classList.contains("hide")) closeYG(); });
 
 function renderSidebar(){
-  const due = dueCards().length, l = log[today()] || {n:0,r:0,q:0};
-  const done = l.n + l.r, goal = done + due + newCards().length;
+  const due = dueCards().length, {done, goal} = planProgress();
   document.getElementById("sbDue").textContent = due;
   document.getElementById("sbTotal").textContent = CARDS.length;
   document.getElementById("sbGram").textContent = (typeof gramDue === "function" && gramDue().length) ? gramDue().length + " ôn" : "";
@@ -1059,10 +1090,10 @@ function renderHome(){
   document.getElementById("helloSub").textContent = left
     ? `Hôm nay có ${due} thẻ cần ôn, ${nw} từ mới và ${gd} câu ngữ pháp, mất khoảng ${Math.max(5, Math.round((due*8 + nw*20 + gd*15)/60))} phút. Ôn trước, học mới sau.`
     : "Bạn đã xong phần việc hôm nay. Đọc một bài thật để gặp lại từ trong ngữ cảnh nhé.";
-  const done = l.n + l.r + l.q, tot = done + left, pct = tot ? done/tot : 1;
+  const {done, goal: tot} = planProgress(), pct = tot ? done/tot : 1;
   document.getElementById("heroRing").style.strokeDashoffset = 263.89 * (1 - pct);
   document.getElementById("heroPct").textContent = Math.round(pct*100) + "%";
-  document.getElementById("heroFrac").textContent = `${done}/${tot} lượt`;
+  document.getElementById("heroFrac").textContent = `${done}/${tot} thẻ`;
   const kpi = (lab, val, sub, icon, cls, vcls) => `<div class="kpi"><div class="h"><span>${lab}</span><span class="ic ${cls}"><i data-lucide="${icon}" class="w-4 h-4"></i></span></div><b class="${vcls||""}">${val}</b><p>${sub}</p></div>`;
   document.getElementById("kpis").innerHTML =
     kpi("Tổng từ vựng", all.length, `${seen.length} đã bắt đầu học`, "book-marked", "bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400") +
@@ -1221,6 +1252,7 @@ function flip(viaBtn){
 function grade(g){
   if (!cur || !flipped) return;
   const c = cur.c, wasNew = !prog[c.id];
+  if (wasNew) planNoteNew(c.id);
   prog[c.id] = schedule(prog[c.id], g, Date.now()); saveProg();
   bumpLog(wasNew ? "n" : "r"); sessionDone++;
   if (g === 0) queue.splice(Math.min(3, queue.length), 0, {c, isNew:false});
@@ -2053,6 +2085,7 @@ function mergeInto(r){
   const rs = LS.get("readSeen", {}); let rsc = false; for (const [k, v] of Object.entries(r.readSeen || {})) if (!rs[k]){ rs[k] = v; rsc = true; }
   if (rsc){ LS.set("readSeen", rs); changed = true; }
   if ((r.settingsAt || 0) > (settings.st || 0)){ Object.assign(settings, r.settings || {}); settings.st = r.settingsAt; changed = true; }
+  if (changed) planAddSynced();
   if (changed){ LS.set("prog", prog); LS.set("custom", custom); LS.set("log", log); LS.set("gstate", gstate); LS.set("settings", settings);
     try{ LS.set("articles", articles); }catch(e){} }
   return changed;
