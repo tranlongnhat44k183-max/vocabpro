@@ -506,6 +506,7 @@
 <script src="words3.js"></script>
 <script src="grammar.js"></script>
 <script src="audio.js"></script>
+<script src="ipa.js"></script>
 <script>
 "use strict";
 const DAY = 86400000;
@@ -528,7 +529,7 @@ function buildCards(){
     for (const w of d.words){
       const au = (window.AUDIO||{})[base(w[0]).toLowerCase()] || {};
       const c = {id: dk+"::"+slug(w[0]), deck: dk, w: w[0], pos: w[1]||"", vi: w[2]||"", en: w[3]||"", ex: w[4]||"", col: w[5]||"",
-        audio: fileUrl(w[6] || au.a || ""), ipa: w[7] || au.i || "", src: w[8] || ""};
+        audio: fileUrl(w[6] || au.a || ""), ipa: w[7] || (window.IPA||{})[termKey(w[0])] || au.i || "", src: w[8] || ""};
       if (BYID[c.id]) continue;
       CARDS.push(c); BYID[c.id] = c;
     }
@@ -885,7 +886,7 @@ function fileUrl(f){
 function origUrl(mp3){ const m = /\/transcoded\/(.\/..\/[^/]+)\//.exec(mp3); return m ? UPLOAD + m[1] : ""; }
 function termKey(w){ return base(w).toLowerCase().replace(/…/g, "").trim(); }
 function audioFor(c){ const x = c.audio || (audioCache[termKey(c.w)] || {}).a || ""; return x ? fileUrl(x) : ""; }
-function ipaFor(c){ return c.ipa || (audioCache[termKey(c.w)] || {}).i || ""; }
+function ipaFor(c){ return c.ipa || (window.IPA || {})[termKey(c.w)] || (audioCache[termKey(c.w)] || {}).i || ""; }
 // từ đồng hình khác cách đọc theo loại từ: bản thu thường là danh từ, nên dùng giọng máy cho chắc
 const HETERO = new Set("record present object project contract increase decrease conduct produce permit export import attribute contest conflict protest rebel refund subject suspect transfer upgrade update survey insult address desert discount estimate graduate alternate appropriate associate separate moderate duplicate approximate deliberate advocate delegate coordinate initiate content combine compound converse convert digest entrance extract incline insert minute object perfect progress rebel recall refuse reject segment torment use close lead live read tear wind wound bass bow row sow".split(" "));
 async function resolveAudio(terms){
@@ -1643,6 +1644,7 @@ async function openAdd(word, si){
       <button type="button" class="btn yg !py-1.5 !px-3 !text-xs" onclick="openYG(document.getElementById('adW').value)"><i data-lucide="youtube" class="w-3.5 h-3.5"></i>YouGlish</button></div>`;
   p.dataset.a = ""; p.dataset.i = "";
   let r = null, head = word.toLowerCase();
+  { const k0 = [head, ...lemmas(head)].find(x => (window.IPA || {})[x]); if (k0) document.getElementById("adIpa").textContent = window.IPA[k0]; }
   if (word.split(" ").length <= 3){
     for (const cand of (word.includes(" ") ? [head] : [...new Set(lemmas(head))].filter(x=>x.length>2).slice(0,4))){
       r = await lookup(cand); if (r){ head = cand; break; }
@@ -1653,7 +1655,7 @@ async function openAdd(word, si){
     document.getElementById("adW").value = head;
     document.getElementById("adP").value = r.pos || "";
     document.getElementById("adE").value = r.def || "";
-    document.getElementById("adIpa").textContent = r.i || "";
+    document.getElementById("adIpa").textContent = r.i || (window.IPA || {})[head] || document.getElementById("adIpa").textContent;
     p.dataset.a = r.a || ""; p.dataset.i = r.i || "";
     document.getElementById("adStatus").textContent = r.a ? "Có bản thu giọng thật." : "Không có bản thu, sẽ dùng giọng máy.";
     document.getElementById("adCam").href = "https://dictionary.cambridge.org/dictionary/english-vietnamese/" + encodeURIComponent(head);
@@ -1880,7 +1882,7 @@ function openTopic(tid){
         <div class="bar mt-2"><i style="width:${100 * st.l / st.n}%"></i></div></button>`; }).join("")}</div>`;
   window.scrollTo(0, 0);
 }
-function openLesson(tid, i){
+function openLesson(tid, i, keep){
   const t = topicList().find(x => x.id === tid), L = lessonsOf(tid), cs = L[i]; if (!cs) return;
   const v = document.getElementById("tpView"), st = lessonStats(cs);
   prepAudio(cs, 10);
@@ -1891,12 +1893,28 @@ function openLesson(tid, i){
       <div class="ml-auto flex flex-wrap gap-2">
         <button class="btn pri" onclick="studyLesson('${tid}',${i},false)"><i data-lucide="layers" class="w-4 h-4"></i>${st.l < st.n ? "Học " + (st.n - st.l) + " từ mới" + (st.d ? " + ôn " + st.d : "") : st.d ? "Ôn " + st.d + " từ đến hạn" : "Ôn lại cả bài"}</button>
         <button class="btn" onclick="quizLesson('${tid}',${i})"><i data-lucide="brain" class="w-4 h-4"></i>Quiz bài này</button>
-        <button class="btn" onclick="playLesson('${tid}',${i})" title="Nghe lần lượt cả 10 từ"><i data-lucide="headphones" class="w-4 h-4"></i>Nghe cả bài</button></div></div>
+        <button class="btn" onclick="playLesson('${tid}',${i})" title="Nghe lần lượt cả 10 từ"><i data-lucide="headphones" class="w-4 h-4"></i>Nghe cả bài</button>
+        ${cs.some(c => !prog[c.id]) ? `<button class="btn" onclick="knownAllLesson('${tid}',${i})" title="Đánh dấu mọi từ chưa học trong bài là đã biết"><i data-lucide="check-check" class="w-4 h-4"></i>Đã biết hết từ mới</button>` : ""}</div></div>
+      <p class="text-xs text-slate-500 mt-3">Bấm ô <b>Đã biết</b> bên phải từ bạn đã thuộc: từ đó tính là đã học và không vào lịch ôn hằng ngày. Bấm lại để bỏ.</p>
       <div class="list mt-4">${cs.map(c => `<div class="it flex items-start gap-3" style="cursor:default">
         <button type="button" class="shrink-0 w-9 h-9 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 flex items-center justify-center" onclick="playCard(BYID['${c.id}'])"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
-        <div class="min-w-0 flex-1"><div><b class="text-slate-900 dark:text-white">${esc(c.w)}</b> <span class="ipa">${esc(ipaFor(c))}</span> <span class="pos">${esc(c.pos)}</span> <span class="tag ${status(c)}">${{new:"mới", lrn:"đang học", mat:"đã thuộc"}[status(c)]}</span></div>
-          <div class="text-slate-700 dark:text-slate-200">${esc(c.vi)}</div>${c.ex ? `<div class="text-sm italic text-slate-500 mt-0.5">${esc(c.ex)}</div>` : ""}</div></div>`).join("")}</div></div>`;
-  window.scrollTo(0, 0);
+        <div class="min-w-0 flex-1"><div><b class="text-slate-900 dark:text-white">${esc(c.w)}</b> <span class="ipa">${esc(ipaFor(c))}</span> <span class="pos">${esc(c.pos)}</span> ${isKnown(c) ? `<span class="tag mat">đã biết</span>` : `<span class="tag ${status(c)}">${{new:"mới", lrn:"đang học", mat:"đã thuộc"}[status(c)]}</span>`}</div>
+          <div class="text-slate-700 dark:text-slate-200">${esc(c.vi)}</div>${c.ex ? `<div class="text-sm italic text-slate-500 mt-0.5">${esc(c.ex)}</div>` : ""}</div>
+        <button type="button" onclick="toggleKnownLesson('${c.id}','${tid}',${i})" aria-pressed="${isKnown(c)}" title="${isKnown(c) ? "Bỏ đánh dấu đã biết" : "Đánh dấu đã biết"}"
+          class="shrink-0 flex flex-col items-center gap-0.5 text-[10px] font-semibold ${isKnown(c) ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"}">
+          <span class="w-8 h-8 rounded-lg border-2 flex items-center justify-center transition ${isKnown(c) ? "bg-emerald-500 border-emerald-500 text-white" : "border-slate-300 dark:border-slate-600 hover:border-emerald-400"}">${isKnown(c) ? '<i data-lucide="check" class="w-5 h-5"></i>' : ""}</span>Đã biết</button></div>`).join("")}</div></div>`;
+  if (keep) window.scrollTo(0, keep); else window.scrollTo(0, 0);
+}
+function isKnown(c){ const p = prog[c.id]; return !!(p && p.lv === "easy"); }
+function toggleKnownLesson(id, tid, i){
+  const y = window.scrollY || 1, c = BYID[id]; if (!c) return;
+  if (isKnown(c)) clearMark(id); else markKnown(id, true);
+  openLesson(tid, i, y);
+}
+function knownAllLesson(tid, i){
+  const cs = (lessonsOf(tid)[i] || []).filter(c => !prog[c.id]); if (!cs.length) return;
+  cs.forEach(c => markKnown(c.id, true));
+  toast(`Đã đánh dấu ${cs.length} từ là đã biết`, "ok"); openLesson(tid, i, window.scrollY || 1);
 }
 let studyLessonSel = null;
 function studyLesson(tid, i, all){ const cs = lessonsOf(tid)[i]; if (!cs) return; studyLessonSel = {tid, i, cs, all}; go("study", studyLessonSel); }

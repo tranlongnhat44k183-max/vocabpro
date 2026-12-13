@@ -1,8 +1,8 @@
 // Service worker: chạy offline sau lần mở đầu tiên.
 // File của app: ưu tiên mạng (để nhận bản cập nhật), mất mạng thì dùng bản đã lưu.
 // Thư viện CDN (icon, font, confetti): dùng bản đã lưu, cập nhật ngầm.
-const VERSION = "vp-2026-12-13b";
-const APP = ["./", "./index.html", "./app.css", "./words.js", "./words2.js", "./words3.js", "./grammar.js", "./audio.js", "./readings.js", "./topics.js", "./account.js", "./firebase-config.js", "./garden.js",
+const VERSION = "vp-2026-12-13c";
+const APP = ["./", "./index.html", "./app.css", "./words.js", "./words2.js", "./words3.js", "./grammar.js", "./audio.js", "./ipa.js", "./readings.js", "./topics.js", "./account.js", "./firebase-config.js", "./garden.js",
   "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 const CDN = ["https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js",
   "https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"];
