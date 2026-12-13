@@ -1,10 +1,10 @@
 // Service worker: chạy offline sau lần mở đầu tiên.
 // File của app: ưu tiên mạng (để nhận bản cập nhật), mất mạng thì dùng bản đã lưu.
-// Thư viện CDN (Tailwind, icon, font, confetti): dùng bản đã lưu, cập nhật ngầm.
-const VERSION = "vp-2026-12-12b";
-const APP = ["./", "./index.html", "./words.js", "./words2.js", "./words3.js", "./grammar.js", "./audio.js", "./readings.js", "./topics.js", "./account.js", "./firebase-config.js", "./garden.js",
+// Thư viện CDN (icon, font, confetti): dùng bản đã lưu, cập nhật ngầm.
+const VERSION = "vp-2026-12-13a";
+const APP = ["./", "./index.html", "./app.css", "./words.js", "./words2.js", "./words3.js", "./grammar.js", "./audio.js", "./readings.js", "./topics.js", "./account.js", "./firebase-config.js", "./garden.js",
   "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
-const CDN = ["https://cdn.tailwindcss.com/3.4.17", "https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js",
+const CDN = ["https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js",
   "https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"];
 const CDN_HOSTS = ["cdn.tailwindcss.com", "unpkg.com", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com", "www.gstatic.com"];
 

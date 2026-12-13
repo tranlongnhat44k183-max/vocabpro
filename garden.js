@@ -235,7 +235,7 @@ function petSvg(k, f, mood, cls){
   return `<svg viewBox="0 0 200 220" class="${cls || ""}" aria-hidden="true">${k === "mochi" ? mochiSvg(s, p, mood) : k === "tree" ? plantSvg(s, p, mood) : k === "hippo" || k === "hippa" ? hippoSvg(k === "hippa", s, p, mood) : critterSvg(k, s, p, mood)}</svg>`;
 }
 function petMini(pp, size){ if (!pp || !pp.k) return ""; const z = size || 22, mood = pp.fed && dayDiff(pp.fed, today()) > 3 ? "sad" : "happy";
-  return `<span class="inline-block align-middle" title="${esc((pp.n || PET_KINDS[pp.k].name) + " · " + PET_KINDS[pp.k].st[pp.s || 0])}" style="width:${z}px;height:${z * 1.1}px">${petSvg(pp.k, pp.f || 0, mood, "w-full h-full")}</span>`; }
+  return `<span class="pet-still inline-block align-middle" title="${esc((pp.n || PET_KINDS[pp.k].name) + " · " + PET_KINDS[pp.k].st[pp.s || 0])}" style="width:${z}px;height:${z * 1.1}px">${petSvg(pp.k, pp.f || 0, mood, "w-full h-full")}</span>`; }
 
 // ---------- thu hoạch ----------
 function gdBadge(){
@@ -250,7 +250,7 @@ function gdHomeCard(){
   const K = PET_KINDS[pet.k], st = petStage(pet.f), mood = petMood(pet);
   const msg = n ? `${K.orb} Có <b>${n} XP</b> đang chờ bạn thu hoạch!` : mood === "happy" ? "Bé đang vui. Học thêm để có thức ăn cho ngày mai nhé." : "Bé đang đói, học vài thẻ để có thức ăn nha.";
   return `<button type="button" onclick="go('garden')" class="w-full text-left rounded-3xl p-4 bg-gradient-to-r from-emerald-50 via-sky-50 to-pink-50 dark:from-emerald-500/10 dark:via-sky-500/10 dark:to-pink-500/10 border border-emerald-200/70 dark:border-emerald-500/20 flex items-center gap-4 hover:shadow-soft transition">
-    <span class="w-20 h-20 shrink-0">${petSvg(pet.k, pet.f, mood, "w-full h-full")}</span>
+    <span class="pet-still w-20 h-20 shrink-0">${petSvg(pet.k, pet.f, mood, "w-full h-full")}</span>
     <span class="flex-1 min-w-0"><b class="block text-slate-900 dark:text-white">${esc(pet.n)} <span class="text-xs font-semibold text-emerald-600">· ${K.st[st.s]}</span></b><span class="text-sm text-slate-600 dark:text-slate-300">${msg}</span></span>
     ${n ? `<span class="btn pri gd-pulse shrink-0">Thu hoạch</span>` : ""}</button>`;
 }
@@ -377,7 +377,7 @@ function renderGarden(quick){
   .gd-orb-ball{display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;height:58px;border-radius:999px;font-size:20px;line-height:1;background:radial-gradient(circle at 30% 30%,#fff,#e0f2fe 45%,#7dd3fc);box-shadow:0 8px 20px -6px rgba(14,165,233,.6),inset 0 -4px 8px rgba(14,165,233,.25);cursor:pointer;transition:transform .15s}
   .gd-orb-ball b{font-size:12px;color:#0369a1;margin-top:2px}.gd-orb:hover .gd-orb-ball{transform:scale(1.12)}
   .gd-orb-ball.warn{background:radial-gradient(circle at 30% 30%,#fff,#fef3c7 45%,#fbbf24);box-shadow:0 8px 20px -6px rgba(245,158,11,.7)}.gd-orb-ball.warn b{color:#92400e}
-  .gd-pulse{animation:gdPulse 1.6s ease-in-out infinite}@keyframes gdPulse{0%,100%{box-shadow:0 0 0 0 rgba(99,102,241,.5)}50%{box-shadow:0 0 0 10px rgba(99,102,241,0)}}
+  .gd-pulse{animation:gdPulse 1.6s ease-in-out 6}.pet-still *{animation:none!important}@media (prefers-reduced-motion:reduce){.pet-bob,.pet-slow,.pet-sway,.pet-wobble,.pet-wing,.pet-spark,.pet-tail,.pet-bird,.pet-tear,.gd-orb,.gd-cloud,.rk-crown{animation:none!important}}@keyframes gdPulse{0%,100%{box-shadow:0 0 0 0 rgba(99,102,241,.5)}50%{box-shadow:0 0 0 10px rgba(99,102,241,0)}}
   .gd-say:after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:inherit;border-top-color:#fff}.dark .gd-say:after{border-top-color:#1e293b}
   .gd-cloud{width:90px;height:28px;border-radius:999px;background:#fff;opacity:.85;animation:cloud 30s linear infinite}.gd-cloud:before,.gd-cloud:after{content:"";position:absolute;background:#fff;border-radius:999px}
   .gd-cloud:before{width:40px;height:40px;left:14px;top:-18px}.gd-cloud:after{width:30px;height:30px;left:44px;top:-12px}
