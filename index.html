@@ -1118,12 +1118,12 @@ function renderHome(){
     : `<div class="flex flex-col items-center justify-center text-center py-8 text-slate-400"><i data-lucide="party-popper" class="w-7 h-7 text-emerald-500 mb-2"></i><p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Chưa có từ khó nào</p><p class="text-xs mt-1">Từ bạn bấm "Quên" hoặc làm sai sẽ hiện ở đây.</p></div>`;
   const wk = articles.filter(a => (Date.now() - a.id) < 7*DAY).length;
   const steps = [
-    {t:"Ôn thẻ đến hạn", s: due ? `${due} thẻ đang chờ` : "Không còn thẻ tồn", done: !due, go:"study", ic:"layers"},
-    {t:"Học từ mới", s: `${newToday()}/${settings.newPerDay} từ hôm nay`, done: !nw, go:"study", ic:"sparkles"},
-    {t:"Ôn ngữ pháp", s: gd ? `${gd} câu đến hạn` : GR_DONE() ? `Không có câu đến hạn · ${GR_DONE()}/${GR.length} bài đã học` : "Bắt đầu bài đầu tiên", done: !gd && GR_DONE() > 0, go:"grammar", ic:"spell-check"},
-    {t:"Đọc một bài thật", s: `${wk} bài trong 7 ngày qua · mục tiêu 2–3`, done: wk >= 2, go:"read", ic:"newspaper"}
+    {t:"Ôn thẻ đến hạn", s: due ? `${due} thẻ đang chờ` : "Không còn thẻ tồn", done: !due, go:"go('study',{mode:'due'})", ic:"layers"},
+    {t:"Học từ mới", s: `${newToday()}/${settings.newPerDay} từ hôm nay`, done: !nw, go:"go('study',{mode:'new'})", ic:"sparkles"},
+    {t:"Ôn ngữ pháp", s: gd ? `${gd} câu đến hạn` : GR_DONE() ? `Không có câu đến hạn · ${GR_DONE()}/${GR.length} bài đã học` : "Bắt đầu bài đầu tiên", done: !gd && GR_DONE() > 0, go: gd ? "go('grammar');startGrammarReview(true)" : "go('grammar')", ic:"spell-check"},
+    {t:"Đọc một bài thật", s: `${wk} bài trong 7 ngày qua · mục tiêu 2–3`, done: wk >= 2, go:"go('read')", ic:"newspaper"}
   ];
-  document.getElementById("steps").innerHTML = steps.map((x,i)=>`<div class="step ${x.done?"done":""}" onclick="go('${x.go}')"><div class="n">${x.done?'<i data-lucide="check" class="w-4 h-4"></i>':i+1}</div><div class="flex-1 min-w-0"><b class="block text-sm font-bold">${x.t}</b><span class="text-xs text-slate-500 dark:text-slate-400">${x.s}</span></div><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></div>`).join("");
+  document.getElementById("steps").innerHTML = steps.map((x,i)=>`<div class="step ${x.done?"done":""}" onclick="${x.go}"><div class="n">${x.done?'<i data-lucide="check" class="w-4 h-4"></i>':i+1}</div><div class="flex-1 min-w-0"><b class="block text-sm font-bold">${x.t}</b><span class="text-xs text-slate-500 dark:text-slate-400">${x.s}</span></div><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></div>`).join("");
   const fc = [], sod = startOfDay(Date.now());
   for (let i=0;i<7;i++){ const end = sod + (i+1)*DAY + 4*3600000, start = i ? sod + i*DAY + 4*3600000 : -Infinity;
     fc.push([i ? new Date(sod + i*DAY).toLocaleDateString("vi-VN",{weekday:"short"}) : "Nay", all.filter(c=>prog[c.id] && prog[c.id].due >= start && prog[c.id].due < end).length]); }
@@ -1140,6 +1140,9 @@ function renderHome(){
 // ---------- study ----------
 let studyLabel = "", queue = [], cur = null, flipped = false, curDir = "en2vi", sessionDone = 0, studyDeck = "";
 async function startStudy(deck){
+  // chế độ từ "Kế hoạch hôm nay": {mode:"due"} = đúng các thẻ đến hạn ở Tổng quan, {mode:"new"} = chỉ từ mới hôm nay
+  const mode = deck && typeof deck === "object" && deck.mode ? deck.mode : "";
+  if (mode){ deck = ""; if (settings.stLevel){ settings.stLevel = ""; LS.set("settings", settings); } }
   const lesson = deck && typeof deck === "object" ? deck : null;
   if (!lesson && deck !== undefined) studyDeck = deck || "";
   const dl = deckList(), sel = document.getElementById("stDeck");
@@ -1163,8 +1166,10 @@ async function startStudy(deck){
     const want = lvSel === "focus" ? ["hard","forget"] : [lvSel];
     due = pool0.filter(c=>want.includes(diffOf(c))).sort((a,b)=>(weakScore(b)-weakScore(a)) || (prog[a.id].due-prog[b.id].due)).slice(0, 60); nw = [];
   } else due = due.filter(c=>prog[c.id].lv !== "easy");
+  if (mode === "due") nw = [];
+  if (mode === "new") due = [];
   queue = due.map(c=>({c, isNew:false})).concat(nw.map(c=>({c, isNew:true})));
-  studyLabel = lesson ? (topicList().find(t=>t.id===lesson.tid)||{}).name + " · Bài " + (lesson.i+1) : "";
+  studyLabel = lesson ? (topicList().find(t=>t.id===lesson.tid)||{}).name + " · Bài " + (lesson.i+1) : mode === "due" ? "Ôn thẻ đến hạn" : mode === "new" ? "Học từ mới hôm nay" : "";
   sessionDone = 0;
   // tra + tải sẵn phát âm trước khi hiện thẻ đầu (tối đa ~0,9 giây)
   await Promise.race([prepAudio(queue.slice(0, 12).map(x=>x.c), 12), new Promise(r=>setTimeout(r, 900))]);
@@ -1524,8 +1529,8 @@ function openGramLesson(id){
 }
 let gq = null;
 function startLessonQuiz(id){ const l = GR.find(x=>x.id===id); gq = {items: l.items.map((_,i)=>({l,i})), k:0, score:0, mode:"lesson", lesson:l, wrong:[]}; showG(); }
-function startGrammarReview(){
-  const due = shuffle(gramDue()).slice(0, 20); if (!due.length) return;
+function startGrammarReview(all){
+  const due = shuffle(gramDue()).slice(0, all === true ? Infinity : 20); if (!due.length) return;
   document.getElementById("gList").classList.add("hide");
   const b = document.getElementById("gLesson"); b.classList.remove("hide");
   b.innerHTML = `<div class="box"><div class="row"><button class="btn" onclick="renderGrammar()">← Danh sách</button><b>Ôn ngữ pháp</b></div></div><div class="box" id="gQuiz"></div>`;
