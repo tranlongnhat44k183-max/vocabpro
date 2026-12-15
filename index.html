@@ -546,6 +546,7 @@
 <script src="grammar.js"></script>
 <script src="audio.js"></script>
 <script src="ipa.js"></script>
+<script src="syn.js"></script>
 <script>
 "use strict";
 const DAY = 86400000;
@@ -962,6 +963,14 @@ function fileUrl(f){
 function origUrl(mp3){ const m = /\/transcoded\/(.\/..\/[^/]+)\//.exec(mp3); return m ? UPLOAD + m[1] : ""; }
 function termKey(w){ return base(w).toLowerCase().replace(/…/g, "").trim(); }
 function audioFor(c){ const x = c.audio || (audioCache[termKey(c.w)] || {}).a || ""; return x ? fileUrl(x) : ""; }
+let SYN_BY_W = null;
+function synFor(c){
+  const S = window.SYN || {}; const k = c.deck + "|" + c.w;
+  if (S[k]) return S[k];
+  if (!SYN_BY_W){ SYN_BY_W = {}; for (const key in S){ const w = key.slice(key.indexOf("|")+1).toLowerCase(); if (!(w in SYN_BY_W)) SYN_BY_W[w] = S[key]; } }
+  return SYN_BY_W[String(c.w).toLowerCase()] || "";
+}
+function synHtml(c){ const s = synFor(c); return s ? `<p class="text-sm text-slate-600 dark:text-slate-300 mt-1"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Đồng nghĩa</span> ${esc(s)}</p>` : ""; }
 function ipaFor(c){ return c.ipa || (window.IPA || {})[termKey(c.w)] || (audioCache[termKey(c.w)] || {}).i || ""; }
 // từ đồng hình khác cách đọc theo loại từ: bản thu thường là danh từ, nên dùng giọng máy cho chắc
 const HETERO = new Set("record present object project contract increase decrease conduct produce permit export import attribute contest conflict protest rebel refund subject suspect transfer upgrade update survey insult address desert discount estimate graduate alternate appropriate associate separate moderate duplicate approximate deliberate advocate delegate coordinate initiate content combine compound converse convert digest entrance extract incline insert minute object perfect progress rebel recall refuse reject segment torment use close lead live read tear wind wound bass bow row sow".split(" "));
@@ -1292,7 +1301,7 @@ function backHtml(c){
   return `<div class="flex items-center justify-between"><span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Nghĩa & Ngữ cảnh</span>${audioBadge(c)}</div>
     <div class="space-y-3.5 my-auto py-3">
       <div><div class="flex items-baseline flex-wrap gap-x-3"><span class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">${esc(c.w)}</span><span class="text-sm font-medium text-indigo-600 dark:text-indigo-400">${esc(ipaFor(c))}</span><span class="pos text-sm">${esc(c.pos)}</span></div>
-        <p class="text-xl sm:text-2xl font-extrabold text-indigo-700 dark:text-indigo-300 leading-snug mt-1">${esc(c.vi)}</p><p class="text-sm text-slate-600 dark:text-slate-300 mt-0.5">${esc(c.en)}</p></div>
+        <p class="text-xl sm:text-2xl font-extrabold text-indigo-700 dark:text-indigo-300 leading-snug mt-1">${esc(c.vi)}</p><p class="text-sm text-slate-600 dark:text-slate-300 mt-0.5">${esc(c.en)}</p>${synHtml(c)}</div>
       ${c.ex ? `<div class="p-4 rounded-2xl bg-white/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5"><div class="flex items-center justify-between"><p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ví dụ sử dụng</p><button type="button" onclick="event.stopPropagation();speak(cur.c.ex)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500" title="Đọc câu (giọng máy)"><i data-lucide="volume-1" class="w-4 h-4"></i></button></div><p class="ex text-sm sm:text-base font-medium text-slate-800 dark:text-slate-100 leading-relaxed">${highlight(c)}</p>${c.src?`<p class="src">Nguồn: ${esc(c.src)}</p>`:""}</div>` : ""}
       ${c.col ? `<div class="flex items-start gap-2 text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50/80 dark:bg-indigo-500/10 px-3.5 py-2.5 rounded-xl"><i data-lucide="lightbulb" class="w-4 h-4 shrink-0 mt-0.5"></i><span>${esc(c.col)}</span></div>` : ""}
     </div>
@@ -1479,13 +1488,13 @@ function renderDict(){
   const dl = deckList(), sel = document.getElementById("dDeck");
   if (!sel.options.length) sel.innerHTML = `<option value="">Mọi bộ từ</option>` + Object.keys(dl).map(k=>`<option value="${k}">${esc(dl[k].name)}</option>`).join("");
   const q = document.getElementById("dSearch").value.trim().toLowerCase(), dk = sel.value, st = document.getElementById("dStatus").value;
-  const list = CARDS.filter(c => (!dk || c.deck===dk) && (!st || (st.startsWith("lv:") ? diffOf(c)===st.slice(3) : status(c)===st)) && (!q || (c.w+" "+c.vi+" "+c.en).toLowerCase().includes(q)));
+  const list = CARDS.filter(c => (!dk || c.deck===dk) && (!st || (st.startsWith("lv:") ? diffOf(c)===st.slice(3) : status(c)===st)) && (!q || (c.w+" "+c.vi+" "+c.en+" "+synFor(c)).toLowerCase().includes(q)));
   document.getElementById("dCount").textContent = list.length + " mục";
   const lab = {new:"chưa học", lrn:"đang học", mat:"đã thuộc"};
   document.getElementById("dList").innerHTML = list.map(c=>{
     const s = status(c), p = prog[c.id];
     return `<div class="it" onclick="this.classList.toggle('open')"><b>${esc(c.w)}</b> <span class="pos">${esc(c.pos)}</span> – ${esc(c.vi)}<span class="tag ${s}">${lab[s]}</span> ${diffTag(c)}
-      <div class="det"><div class="mute">${esc(c.en)}</div>${c.ex?`<div><i>${highlight(c)}</i></div>`:""}${c.col?`<div class="small mute">↳ ${esc(c.col)}</div>`:""}
+      <div class="det"><div class="mute">${esc(c.en)}</div>${synFor(c)?`<div class="small">≈ ${esc(synFor(c))}</div>`:""}${c.ex?`<div><i>${highlight(c)}</i></div>`:""}${c.col?`<div class="small mute">↳ ${esc(c.col)}</div>`:""}
       <div class="row small" style="margin-top:6px"><button class="btn" onclick="event.stopPropagation();playCard(BYID['${c.id}'])"><i data-lucide="volume-2" class="w-4 h-4"></i>Phát âm</button> <button class="btn yg" onclick="event.stopPropagation();openYG(BYID['${c.id}'].w)"><i data-lucide="youtube" class="w-4 h-4"></i>YouGlish</button> ${audioBadge(c)} <span class="ipa">${esc(ipaFor(c))}</span>
       ${p ? `<span class="mute">Ôn tiếp: ${new Date(p.due).toLocaleDateString("vi-VN")} · khoảng cách ${p.iv} ngày · quên ${p.lapses} lần</span><button class="btn" onclick="event.stopPropagation();resetCard('${c.id}')">Học lại từ đầu</button>` : ""}
       ${p && p.lv === "easy" ? "" : `<button class="btn" onclick="event.stopPropagation();markKnown('${c.id}')">Đã biết (Dễ)</button>`}${p && p.lv === "hard" ? "" : `<button class="btn" onclick="event.stopPropagation();markHard('${c.id}')">Khó nhớ</button>`}${p && p.lv ? `<button class="btn" onclick="event.stopPropagation();clearMark('${c.id}')">Bỏ đánh dấu</button>` : ""}
