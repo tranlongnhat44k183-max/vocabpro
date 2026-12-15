@@ -514,6 +514,20 @@
   </div>
 </div>
 
+<!-- Grammar theory modal: xem lý thuyết mà không rời bài ôn -->
+<div id="gtModal" class="hide fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
+  <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeGramTheory()"></div>
+  <div class="relative w-full sm:max-w-3xl rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div><p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5"><i data-lucide="book-open" class="w-4 h-4"></i>Lý thuyết <span id="gtLevel"></span></p>
+        <h3 id="gtTitle" class="text-2xl font-extrabold tracking-tight mt-1"></h3><p id="gtWhy" class="mute small"></p></div>
+      <button type="button" onclick="closeGramTheory()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Đóng"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div id="gtBody" class="theory"></div>
+    <button type="button" class="btn pri" style="margin-top:14px" onclick="closeGramTheory()">Đóng, làm tiếp (Esc)</button>
+  </div>
+</div>
+
 <div id="accModal" class="hide fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
   <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeAcc()"></div>
   <div class="relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6">
@@ -1570,6 +1584,22 @@ function openGramLesson(id){
   window.scrollTo(0,0);
 }
 let gq = null;
+function gtOpen(){ return !document.getElementById("gtModal").classList.contains("hide"); }
+function openGramTheory(id){
+  const l = GR.find(x=>x.id===id); if (!l) return;
+  document.getElementById("gtLevel").textContent = "· " + l.level;
+  document.getElementById("gtTitle").textContent = l.title;
+  document.getElementById("gtWhy").textContent = l.why || "";
+  document.getElementById("gtBody").innerHTML = l.theory;
+  const m = document.getElementById("gtModal"); m.classList.remove("hide");
+  m.querySelector(".overflow-y-auto").scrollTop = 0;
+  icons();
+}
+function closeGramTheory(){
+  document.getElementById("gtModal").classList.add("hide");
+  const b = document.getElementById("gNextBtn"); if (b) b.focus();
+}
+document.addEventListener("keydown", e=>{ if (e.key === "Escape" && gtOpen()){ e.preventDefault(); closeGramTheory(); } });
 function startLessonQuiz(id){ const l = GR.find(x=>x.id===id); gq = {items: l.items.map((_,i)=>({l,i})), k:0, score:0, mode:"lesson", lesson:l, wrong:[]}; showG(); }
 function startGrammarReview(all){
   const due = shuffle(gramDue()).slice(0, all === true ? Infinity : 20); if (!due.length) return;
@@ -1583,7 +1613,7 @@ function showG(){
   const {l, i} = gq.items[gq.k], it = l.items[i];
   gq.order = shuffle(it[1].map((_,j)=>j)); gq.answered = false;
   const q = esc(it[0]).replace(/___/g, '<b class="text-indigo-600 dark:text-indigo-400">_____</b>');
-  box.innerHTML = `<div class="row small mute"><span>Câu ${gq.k+1}/${gq.items.length}</span>${gq.mode==="review" ? `<span>· ${esc(l.title)}</span>` : ""}<span style="margin-left:auto">Đúng: ${gq.score}</span></div>
+  box.innerHTML = `<div class="row small mute"><span>Câu ${gq.k+1}/${gq.items.length}</span>${gq.mode==="review" ? `<span>· ${esc(l.title)}</span>` : ""}<a href="#" class="lnk" onclick="openGramTheory('${l.id}');return false">Lý thuyết</a><span style="margin-left:auto">Đúng: ${gq.score}</span></div>
     <div class="bar" style="margin:6px 0 16px"><i style="width:${100*gq.k/gq.items.length}%"></i></div>
     <div style="font-size:18px">${q}</div>
     <div class="opts">${gq.order.map((j,n)=>`<button class="opt" onclick="gPick(${n})">${n+1}. ${esc(it[1][j])}</button>`).join("")}</div><div id="gfb"></div>`;
@@ -1597,7 +1627,7 @@ function gPick(n){
   if (ok){ gq.score++; sfx.ok(); } else { gq.wrong.push({l,i}); sfx.bad(); document.getElementById("gQuiz").classList.add("shake"); setTimeout(()=>{ const q = document.getElementById("gQuiz"); q && q.classList.remove("shake"); }, 400); }
   const k = gkey(l,i); prog[k] = schedule(prog[k], ok ? 2 : 0, Date.now()); saveProg(); bumpLog("q");
   document.getElementById("gfb").innerHTML = `<div class="feedback ${ok?"ok":"bad"}"><b>${ok?"Đúng":"Chưa đúng"}.</b> ${esc(it[3])}
-    ${gq.mode==="review" ? ` <a href="#" class="lnk" onclick="openGramLesson('${l.id}');return false">Xem lại lý thuyết</a>` : ""}</div>
+     <a href="#" class="lnk" onclick="openGramTheory('${l.id}');return false">Xem lại lý thuyết</a></div>
     <button class="btn pri" style="margin-top:10px" id="gNextBtn" onclick="gNext()">${gq.k+1 < gq.items.length ? "Câu tiếp (Enter)" : "Xem kết quả"}</button>`;
   document.getElementById("gNextBtn").focus();
 }
@@ -1615,6 +1645,7 @@ function gNext(){
 }
 document.addEventListener("keydown", e=>{
   if (!gq || document.getElementById("t-grammar").classList.contains("hide")) return;
+  if (gtOpen()) return;
   if (gq.answered && e.key === "Enter" && e.target.id !== "gNextBtn"){ e.preventDefault(); gNext(); }
   else if (!gq.answered && /^[1-4]$/.test(e.key)){ const n = +e.key-1; if (n < gq.order.length) gPick(n); }
 });
